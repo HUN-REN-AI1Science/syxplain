@@ -7,6 +7,7 @@ Provides combined upload+analyze, status polling, and artifact download.
 
 import json
 import logging
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, File, Form, Path, Query, Request, Response, UploadFile
 from fastapi.responses import JSONResponse
@@ -26,6 +27,7 @@ from backend.core.exceptions import (
 )
 from backend.core.rate_limit import limiter
 from backend.core.security import User, get_current_user
+from backend.infrastructure.monitoring.llm_costs import usage_totals
 from backend.repositories.file_repository import FileRepository
 from backend.schemas.programmatic import (
     AnalyzeParams,
@@ -38,6 +40,7 @@ from backend.schemas.programmatic import (
     RunListResponse,
     RunStatusResponse,
     RunSummary,
+    UsageReportResponse,
 )
 from backend.services.run_digest import run_digest_payload, run_state, run_warnings
 from backend.services.run_service import RunService
@@ -380,6 +383,7 @@ def list_runs(
             created_at=r.created_at,
             start_time=r.start_time,
             finish_time=r.finish_time,
+            llm_usage=usage_totals(r.usage),
         )
         for r in result.items
     ]
@@ -391,6 +395,47 @@ def list_runs(
         page_size=result.page_size,
         total_pages=result.total_pages,
     )
+
+
+# ============================================================================
+# GET /api/v1/usage — LLM token usage of the account
+# ============================================================================
+
+
+@router.get(
+    "/usage",
+    response_model=UsageReportResponse,
+    summary="LLM token usage and cost of your runs",
+    description="""
+The LLM calls, tokens and cost of your runs created in a period, in total and per model,
+with how many runs they come from. Failed and cancelled runs count with what they used
+before stopping. Without `since` and `until` every run is counted.
+
+Each run's cost is the one computed when it ran; `llm_usage` on a run gives the same
+numbers for that run alone.
+""",
+    responses={
+        200: {"description": "Usage totals of the period", "model": UsageReportResponse},
+        400: {"description": "'until' is not later than 'since'", "model": ErrorResponse},
+    },
+)
+@limiter.limit("30/minute")
+def get_usage(
+    request: Request,
+    since: datetime | None = Query(
+        None, description="Count runs created at or after this time (e.g. 2026-11-01)"
+    ),
+    until: datetime | None = Query(
+        None, description="Count runs created before this time (e.g. 2026-12-01)"
+    ),
+    current_user: User = Depends(get_current_user),
+    run_service: RunService = Depends(get_run_service),
+):
+    """Token usage and cost of the authenticated account."""
+    try:
+        return run_service.usage_report(current_user.user_id, since, until)
+    except ValidationError as e:
+        return _api_error(400, "validation_error", e.message)
 
 
 # ============================================================================

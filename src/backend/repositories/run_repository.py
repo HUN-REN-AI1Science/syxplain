@@ -321,6 +321,22 @@ class RunRepository(BaseRepository[Run]):
         self.db.commit()
         return interrupted
 
+    def get_usage_rows(
+        self, user_id: UUID, since: datetime | None = None, until: datetime | None = None
+    ) -> list[tuple[str, dict[str, Any]]]:
+        """
+        (status, stored LLM usage) of a user's runs that recorded usage, created in
+        [since, until). Only these two columns are read.
+        """
+        query = self.db.query(Run.status, Run.usage).filter(
+            Run.user_id == user_id, Run.usage.isnot(None)
+        )
+        if since is not None:
+            query = query.filter(Run.created_at >= since)
+        if until is not None:
+            query = query.filter(Run.created_at < until)
+        return [(str(status), usage) for status, usage in query.all()]
+
     def count_for_user(self, user_id: UUID) -> int:
         """
         Count total runs for a user.

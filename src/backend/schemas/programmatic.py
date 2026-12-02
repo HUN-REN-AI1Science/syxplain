@@ -6,7 +6,7 @@ minimal structure optimized for programmatic clients.
 """
 
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -155,6 +155,56 @@ class PhaseInfo(BaseModel):
     description: str = Field(default="", description="What the pipeline is doing in this phase")
 
 
+class LLMModelUsage(BaseModel):
+    """LLM calls, tokens and cost of one model."""
+
+    calls: int = Field(0, description="Number of LLM calls")
+    input_tokens: int = Field(0, description="Prompt tokens, cached ones included")
+    cached_input_tokens: int = Field(0, description="Prompt tokens served from the cache")
+    output_tokens: int = Field(0, description="Completion tokens, reasoning ones included")
+    reasoning_tokens: int = Field(0, description="Reasoning tokens (part of output_tokens)")
+    total_tokens: int = Field(0, description="input_tokens + output_tokens")
+    web_search_calls: int = Field(0, description="Web searches of the literature research")
+    cost_usd: float = Field(0.0, description="Cost in USD at the prices of the time of the run")
+
+
+class LLMUsage(LLMModelUsage):
+    """LLM token usage and cost: the totals, then the same per model."""
+
+    unpriced_models: list[str] = Field(
+        default_factory=list,
+        description="Models without a known price: their tokens are counted, not their cost",
+    )
+    by_model: dict[str, LLMModelUsage] = Field(
+        default_factory=dict, description="The same counts for each model used"
+    )
+
+
+_MODEL_USAGE_EXAMPLE = {
+    "calls": 41,
+    "input_tokens": 512340,
+    "cached_input_tokens": 301200,
+    "output_tokens": 48210,
+    "reasoning_tokens": 30100,
+    "total_tokens": 560550,
+    "web_search_calls": 12,
+    "cost_usd": 0.84,
+}
+_LLM_USAGE_EXAMPLE = _MODEL_USAGE_EXAMPLE | {
+    "unpriced_models": [],
+    "by_model": {"openai/gpt-5.5": _MODEL_USAGE_EXAMPLE},
+}
+
+# The llm_usage field of every run view
+RunLLMUsage = Annotated[
+    LLMUsage | None,
+    Field(
+        description="LLM token usage and cost of the run (totals and per model); null until "
+        "the run has ended. Failed and cancelled runs report what they used before stopping."
+    ),
+]
+
+
 class RunStatusResponse(BaseModel):
     """
     Run status with inline results.
@@ -205,6 +255,7 @@ class RunStatusResponse(BaseModel):
             "{stage, message} (e.g. no literature search, the explanation could not be written)"
         ),
     )
+    llm_usage: RunLLMUsage = None
     results: dict[str, Any] | None = Field(
         default=None,
         description=(
@@ -239,6 +290,7 @@ class RunStatusResponse(BaseModel):
                     "duration_seconds": None,
                     "error": None,
                     "warnings": [],
+                    "llm_usage": None,
                     "results": None,
                     "artifacts": [],
                 },
@@ -255,6 +307,7 @@ class RunStatusResponse(BaseModel):
                     "duration_seconds": 817.0,
                     "error": None,
                     "warnings": [],
+                    "llm_usage": _LLM_USAGE_EXAMPLE,
                     "results": {
                         "best_equation": {
                             "model_id": "S7",
@@ -300,6 +353,7 @@ class RunDigestResponse(BaseModel):
     phase: PhaseInfo | None = Field(default=None, description="Phase of an unfinished run")
     target_variable: str | None = Field(default=None, description="Name of the target column")
     error: str | None = Field(default=None, description="Error message if the run failed")
+    llm_usage: RunLLMUsage = None
     summary: dict[str, Any] | None = Field(
         default=None,
         description=(
@@ -340,6 +394,7 @@ class RunSummary(BaseModel):
         default=None,
         description="Timestamp when execution finished (ISO 8601), null if not yet finished",
     )
+    llm_usage: RunLLMUsage = None
 
     model_config = ConfigDict(
         json_schema_extra={
@@ -353,6 +408,34 @@ class RunSummary(BaseModel):
                 "created_at": "2026-02-27T10:00:00",
                 "start_time": "2026-02-27T10:00:05",
                 "finish_time": "2026-02-27T10:03:42",
+                "llm_usage": _LLM_USAGE_EXAMPLE,
+            }
+        }
+    )
+
+
+class UsageReportResponse(LLMUsage):
+    """LLM token usage and cost of the account's runs created in a period."""
+
+    since: datetime | None = Field(
+        default=None, description="Start of the period (inclusive); null = from the first run"
+    )
+    until: datetime | None = Field(
+        default=None, description="End of the period (exclusive); null = up to now"
+    )
+    runs: int = Field(0, description="Runs in the period that recorded LLM usage")
+    runs_by_status: dict[str, int] = Field(
+        default_factory=dict, description="The same runs by status (completed, failed, ...)"
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "since": "2026-11-01T00:00:00",
+                "until": "2026-12-01T00:00:00",
+                "runs": 14,
+                "runs_by_status": {"completed": 12, "failed": 1, "cancelled": 1},
+                **_LLM_USAGE_EXAMPLE,
             }
         }
     )

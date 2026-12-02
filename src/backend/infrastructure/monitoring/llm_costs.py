@@ -124,6 +124,46 @@ def summarize(tracker: Any) -> dict[str, Any]:
     return {"models": models, "total_cost_usd": round(total, 4), "unpriced_models": unpriced}
 
 
+_COUNT_KEYS = ("calls", *_tokens({}))
+
+
+def add_up_usage(summaries: list[dict[str, Any] | None]) -> dict[str, Any]:
+    """
+    Token usage and cost of several runs (or one), from their stored ``summarize()``
+    output: the totals, then the same per model. Stored costs are added as they are, so
+    a price change never rewrites what a past run cost.
+    """
+    by_model: dict[str, dict[str, Any]] = {}
+    unpriced: set[str] = set()
+    for summary in filter(None, summaries):
+        for model, row in summary["models"].items():
+            acc = by_model.setdefault(model, {**dict.fromkeys(_COUNT_KEYS, 0), "cost_usd": 0.0})
+            for key in _COUNT_KEYS:
+                acc[key] += row.get(key, 0)
+            acc["cost_usd"] += row.get("cost_usd", 0)
+        unpriced.update(summary.get("unpriced_models", []))
+
+    totals: dict[str, Any] = dict.fromkeys(_COUNT_KEYS, 0)
+    cost = 0.0
+    for row in by_model.values():
+        row["total_tokens"] = row["input_tokens"] + row["output_tokens"]
+        row["cost_usd"] = round(row["cost_usd"], 4)
+        for key in _COUNT_KEYS:
+            totals[key] += row[key]
+        cost += row["cost_usd"]
+    totals["total_tokens"] = totals["input_tokens"] + totals["output_tokens"]
+    return totals | {
+        "cost_usd": round(cost, 4),
+        "unpriced_models": sorted(unpriced),
+        "by_model": by_model,
+    }
+
+
+def usage_totals(summary: dict[str, Any] | None) -> dict[str, Any] | None:
+    """The token usage and cost of one run, or None when the run recorded none."""
+    return add_up_usage([summary]) if summary else None
+
+
 def log_run_usage(run_id: str, outcome: str, summary: dict[str, Any]) -> None:
     """One grep-able line per run (completed, failed or cancelled)."""
     logger.info(

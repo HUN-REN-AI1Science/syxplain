@@ -347,7 +347,8 @@ class AnalysisOrchestrator:
         )
 
         # Every LLM call of the run (agent, literature search, explanation, ...) is counted
-        # here; the summary is stored with the results and logged as "ANALYTICS run_usage".
+        # here; the summary is stored on the run (runs.usage, and in the results of a
+        # completed run) and logged as "ANALYTICS run_usage".
         outcome = "failed"
         with dspy.track_usage() as usage:
             try:
@@ -405,7 +406,12 @@ class AnalysisOrchestrator:
                 final_results["usage"] = summarize(usage)
 
                 # Mark as completed (also broadcasts via SSE)
-                if not self._update_run_status(run_id, RunStatus.COMPLETED, results=final_results):
+                if not self._update_run_status(
+                    run_id,
+                    RunStatus.COMPLETED,
+                    results=final_results,
+                    usage=final_results["usage"],
+                ):
                     self._update_run_status(
                         run_id, RunStatus.FAILED, error="Failed to store results"
                     )
@@ -415,18 +421,26 @@ class AnalysisOrchestrator:
                 outcome = "completed"
                 return final_results
 
-            except AnalysisCancelledError:
+            except (AnalysisCancelledError, asyncio.CancelledError):
                 outcome = "cancelled"
                 logger.info(f"Analysis cancelled for run {run_id}")
-                # Don't overwrite — cancel_run already set status to "cancelled"
+                # The status is not set here: cancel_run has set it (AnalysisCancelledError),
+                # or the task's runner sets it (asyncio.CancelledError)
                 raise
             except Exception as e:
                 logger.error(f"Analysis failed for run {run_id}: {e}", exc_info=True)
                 error_msg = _format_user_facing_error(e, context.user_llm)
-                self._update_run_status(run_id, RunStatus.FAILED, error=error_msg)
+                self._update_run_status(
+                    run_id, RunStatus.FAILED, error=error_msg, usage=summarize(usage)
+                )
                 raise OrchestratorError(f"Analysis failed: {error_msg}") from e
             finally:
-                log_run_usage(run_id, outcome, summarize(usage))
+                run_usage = summarize(usage)
+                if outcome == "cancelled":
+                    # Completed and failed runs store it with their status. Synchronous: an
+                    # await here could be interrupted by the task's cancellation.
+                    self._store_usage(run_id, run_usage)
+                log_run_usage(run_id, outcome, run_usage)
 
     def _generate_data_summary(self, context: AnalysisContext) -> dict[str, Any]:
         """Generate a summary of the input data."""
@@ -1202,6 +1216,15 @@ class AnalysisOrchestrator:
         except Exception as e:
             logger.error(f"Failed to store intermediate results for {run_id}: {e}")
 
+    def _store_usage(self, run_id: str, usage: dict[str, Any]) -> None:
+        """Persist the LLM token usage and cost of a run whose status is set elsewhere."""
+        try:
+            with get_db_session() as db:
+                db.query(Run).filter(Run.id == run_id).update({Run.usage: usage})
+                db.commit()
+        except Exception as e:
+            logger.error(f"Failed to store LLM usage for {run_id}: {e}")
+
     def _save_artifacts(
         self,
         run_id: str,
@@ -1268,6 +1291,7 @@ class AnalysisOrchestrator:
         status: str,
         results: dict[str, Any] | None = None,
         error: str | None = None,
+        usage: dict[str, Any] | None = None,
     ) -> bool:
         """Update run status in database and broadcast terminal states via SSE."""
         try:
@@ -1285,6 +1309,8 @@ class AnalysisOrchestrator:
                         run.results = results
                     if error:
                         run.error = error
+                    if usage is not None:
+                        run.usage = usage
                     if status == RunStatus.COMPLETED:
                         run.progress = 100
                     db.commit()

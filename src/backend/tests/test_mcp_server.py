@@ -16,6 +16,7 @@ from backend.core.config import get_settings
 from backend.core.constants import RunStatus
 from backend.core.exceptions import EntityNotFoundError, FileValidationError
 from backend.core.security import User
+from backend.services.run_service import RunService
 from backend.services.submission_service import Submission
 
 USER_ID = "00000000-0000-0000-0000-000000000003"
@@ -36,13 +37,41 @@ RUN = SimpleNamespace(
         "equations": [{"model_id": "S1", "equation": "2 * x", "scatter_data": {"a": [1] * 99}}],
         "warnings": [],
     },
+    usage={
+        "models": {
+            "openai/gpt-5.5": {
+                "calls": 3,
+                "input_tokens": 1000,
+                "cached_input_tokens": 400,
+                "output_tokens": 200,
+                "reasoning_tokens": 50,
+                "web_search_calls": 2,
+                "cost_usd": 0.0142,
+            }
+        },
+        "total_cost_usd": 0.0142,
+        "unpriced_models": [],
+    },
 )
 
 
+class FakeRunRepository:
+    def __init__(self):
+        self.usage_queries = []
+
+    def get_usage_rows(self, user_id, since, until):
+        self.usage_queries.append((str(user_id), since, until))
+        return [(RunStatus.COMPLETED, RUN.usage), (RunStatus.FAILED, RUN.usage)]
+
+
 class FakeRunService:
+    # The real report, over a fake repository
+    usage_report = RunService.usage_report
+
     def __init__(self):
         self.cancelled = []
         self.file_repo = object()
+        self.run_repo = FakeRunRepository()
 
     def get_run_for_user(self, run_id, user_id):
         if run_id != "run-1" or user_id != USER_ID:
@@ -156,7 +185,9 @@ def test_tools_take_no_llm_settings(mcp):
         "get_analysis_results",
         "list_analyses",
         "cancel_analysis",
+        "get_usage",
     }
+    assert set(tools["get_usage"]["inputSchema"]["properties"]) == {"since", "until"}
     start = tools["start_analysis"]["inputSchema"]
     assert set(start["properties"]) == {
         "csv_text",
@@ -221,6 +252,32 @@ def test_status_and_results_of_a_run(mcp):
 
     listing = mcp.call("list_analyses", {})["structuredContent"]
     assert listing["total"] == 1 and listing["analyses"][0]["run_id"] == "run-1"
+
+    for view in (status, results, listing["analyses"][0]):
+        usage = view["llm_usage"]
+        assert usage["total_tokens"] == 1200 and usage["cached_input_tokens"] == 400
+        assert usage["web_search_calls"] == 2 and usage["cost_usd"] == 0.0142
+        assert set(usage["by_model"]) == {"openai/gpt-5.5"}
+
+
+def test_usage_of_the_account(mcp):
+    report = mcp.call("get_usage", {"since": "2026-11-01", "until": "2026-12-01T00:00:00Z"})
+    report = report["structuredContent"]
+    assert report["since"] == "2026-11-01T00:00:00" and report["until"] == "2026-12-01T00:00:00"
+    assert report["runs"] == 2 and report["runs_by_status"] == {"completed": 1, "failed": 1}
+    assert report["calls"] == 6 and report["total_tokens"] == 2400
+    assert report["cost_usd"] == 0.0284
+    assert report["by_model"]["openai/gpt-5.5"]["input_tokens"] == 2000
+    # Times are compared with the naive UTC times the runs are stored with
+    assert mcp.runs.run_repo.usage_queries == [
+        (USER_ID, datetime(2026, 11, 1), datetime(2026, 12, 1))
+    ]
+
+    everything = mcp.call("get_usage", {})["structuredContent"]
+    assert everything["since"] is None and everything["runs"] == 2
+
+    wrong = mcp.call("get_usage", {"since": "2026-12-01", "until": "2026-11-01"})
+    assert wrong["isError"] and "later than" in wrong["content"][0]["text"]
 
 
 def test_unknown_runs_and_cancellation(mcp):

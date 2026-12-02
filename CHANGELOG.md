@@ -17,6 +17,11 @@ All notable changes to this project are documented here. The format follows
   results of a running analysis. `POST /api/v1/analyze` returns `renamed_columns` and
   accepts column names as written in the file.
 - `GET /api/v1/models` reports `server_keys`.
+- Token usage: each run reports its LLM calls, input, cached, output and reasoning tokens,
+  web searches and cost, in total and per model (`llm_usage` on every run view of the API
+  and the MCP tools). Failed and cancelled runs keep what they used too (new `runs.usage`
+  column, migration 003, which copies the usage of earlier completed runs).
+  `GET /api/v1/usage` and the MCP tool `get_usage` add it up over a period.
 - Settings: `KEYCLOAK_ALLOWED_CLIENTS`, `MAX_ACTIVE_RUNS_PER_USER`, `MCP_MAX_CSV_KB`.
 - Coherence-first selection. Every fitted equation is tested by code against statements
   about the target, and the recommended equation is chosen among the equations without a

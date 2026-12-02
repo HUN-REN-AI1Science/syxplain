@@ -48,6 +48,7 @@ app too. `GET /api/v1/models` tells whether the account runs on the server's LLM
 | `POST /api/v1/runs/{run_id}/cancel` | Cancel a pending or running run | 10/min |
 | `GET /api/v1/runs/{run_id}/artifacts/{filename}` | Download a plot or file produced by the run | 60/min |
 | `GET /api/v1/models` | Whether you run on server keys, and the models for your own key | 30/min |
+| `GET /api/v1/usage` | LLM tokens and cost of your runs over a period (`since`, `until`) | 30/min |
 
 Rate limits count per credential. An account can also have only
 `MAX_ACTIVE_RUNS_PER_USER` (default 3) pending or running analyses at a time; a further
@@ -220,6 +221,47 @@ and the agent's activity log: `headline`, `equations`, `data` (the split), `seri
 `selection`, `agent`, `context`, `literature`, `known_laws`, `explanation`, `warnings` and
 `llm_cost_usd`. It is typically a tenth of the size of `results` or less. `summary` is
 `null` until results exist.
+
+## Token usage
+
+Every view of a run (`GET /api/v1/runs/{run_id}`, its `/summary`, and each item of
+`GET /api/v1/runs`) has `llm_usage`: the LLM calls and tokens of the run and their cost,
+in total and per model. It is `null` while the run is pending or running and filled in
+when the run ends. Failed and cancelled runs report what they used before they stopped.
+A run cut off by a server restart has no usage.
+
+```json
+"llm_usage": {
+  "calls": 41,
+  "input_tokens": 512340,
+  "cached_input_tokens": 301200,
+  "output_tokens": 48210,
+  "reasoning_tokens": 30100,
+  "total_tokens": 560550,
+  "web_search_calls": 12,
+  "cost_usd": 0.84,
+  "unpriced_models": [],
+  "by_model": {"openai/gpt-5.5": {"calls": 41, "input_tokens": 512340, "...": "..."}}
+}
+```
+
+`input_tokens` includes the cached ones and `output_tokens` the reasoning ones;
+`total_tokens` is input plus output. `cost_usd` uses the prices in effect when the run
+was made (`LLM_PRICES_JSON` in [configuration.md](configuration.md) can set them). A
+model without a known price is listed in `unpriced_models`: its tokens are counted but
+not its cost.
+
+`GET /api/v1/usage` adds up the runs created in a period:
+
+```bash
+curl -H "X-API-Key: $SYXPLAIN_API_KEY" \
+  "http://localhost:8000/api/v1/usage?since=2026-11-01&until=2026-12-01"
+```
+
+It returns the same fields for the period, together with `since`, `until`, `runs` (the
+number of runs that recorded usage) and `runs_by_status`. `since` is inclusive and
+`until` exclusive. Both are optional, and a time without a zone is read as UTC. Deleted
+runs no longer count.
 
 ## Example client
 

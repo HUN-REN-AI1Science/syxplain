@@ -2,6 +2,7 @@
 
 import asyncio
 import io
+from datetime import datetime
 from unittest.mock import MagicMock
 from uuid import UUID
 
@@ -216,7 +217,9 @@ def test_documented_examples_use_current_fields():
     assert "summary" not in completed and "summary" in completed["explanations"]
 
 
-def test_run_lists_do_not_load_the_stored_results(monkeypatch):
+@pytest.fixture
+def captured_sql(monkeypatch):
+    """The SQL of each run query (as PostgreSQL), which returns no rows; and a repository."""
     from sqlalchemy.dialects import postgresql
     from sqlalchemy.orm import Query, Session
 
@@ -225,13 +228,42 @@ def test_run_lists_do_not_load_the_stored_results(monkeypatch):
     selected = []
 
     def all_rows(query):
-        selected.append(str(query.statement.compile(dialect=postgresql.dialect())))
+        sql = str(query.statement.compile(dialect=postgresql.dialect()))
+        selected.append(" ".join(sql.split()))
         return []
 
     monkeypatch.setattr(Query, "count", lambda query: 0)
     monkeypatch.setattr(Query, "all", all_rows)
-    RunRepository(Session()).get_user_runs(UUID(USER_ID))
+    return selected, RunRepository(Session())
+
+
+def test_run_lists_do_not_load_the_stored_results(captured_sql):
+    selected, repo = captured_sql
+    repo.get_user_runs(UUID(USER_ID))
 
     (sql,) = selected
     columns = sql.split(" FROM ")[0]
     assert "runs.status" in columns and "runs.results" not in columns
+    assert "runs.usage" in columns  # llm_usage of each listed run
+
+
+def test_usage_report_reads_only_status_and_usage(captured_sql):
+    selected, repo = captured_sql
+    repo.get_usage_rows(UUID(USER_ID), since=datetime(2026, 11, 1))
+
+    (sql,) = selected
+    columns, where = sql.split(" FROM ")
+    assert columns == "SELECT runs.status, runs.usage"
+    assert "runs.usage IS NOT NULL" in where and "runs.created_at >=" in where
+
+
+def test_usage_responses_document_tokens():
+    from backend.schemas.programmatic import RunDigestResponse, UsageReportResponse
+
+    completed = RunStatusResponse.model_json_schema()["examples"][1]
+    usage = RunStatusResponse.model_validate(completed).llm_usage
+    assert usage.total_tokens == usage.input_tokens + usage.output_tokens
+    assert "llm_usage" in RunDigestResponse.model_fields and "llm_usage" in RunSummary.model_fields
+    report = UsageReportResponse.model_validate(UsageReportResponse.model_json_schema()["example"])
+    assert report.runs == sum(report.runs_by_status.values())
+    assert report.by_model["openai/gpt-5.5"].cost_usd == report.cost_usd

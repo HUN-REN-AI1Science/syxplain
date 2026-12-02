@@ -60,6 +60,8 @@ class Run(Base):
     csv_filename = Column(String, nullable=False)  # Store filename for reference
     error = Column(Text, nullable=True)
     results = Column(JSONB, nullable=True)
+    # LLM token usage and cost (llm_costs.summarize), stored whatever the outcome
+    usage = Column(JSONB, nullable=True)
     public_share_token = Column(String(64), nullable=True, unique=True, index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     start_time = Column(DateTime, nullable=True)  # Set when status becomes "running"

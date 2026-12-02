@@ -14,6 +14,7 @@ import asyncio
 import io
 import logging
 from contextlib import contextmanager
+from datetime import datetime
 from typing import Annotated, Any
 
 from fastapi import HTTPException
@@ -32,7 +33,7 @@ from backend.core.exceptions import EntityNotFoundError, SyxplainException, Vali
 from backend.core.rate_limit import limiter
 from backend.core.security import User, authenticate_credentials
 from backend.infrastructure.database.connection import get_db_session
-from backend.schemas.programmatic import AnalyzeParams
+from backend.schemas.programmatic import AnalyzeParams, UsageReportResponse
 from backend.services.run_digest import run_digest_payload, run_state
 from backend.services.run_service import RunService
 from backend.services.submission_service import submit_analysis
@@ -180,6 +181,17 @@ def _run_payload(run_id: str, user: User, build) -> dict[str, Any]:
         return build(_get_run(run_service, run_id, user))
 
 
+def _usage_payload(
+    user: User, since: datetime | None, until: datetime | None
+) -> UsageReportResponse:
+    with _run_service() as run_service:
+        try:
+            report = run_service.usage_report(user.user_id, since, until)
+        except ValidationError as e:
+            raise ToolError(e.message)
+    return UsageReportResponse.model_validate(report)
+
+
 def _list_payload(user: User, limit: int) -> dict[str, Any]:
     with _run_service() as run_service:
         page = run_service.list_runs(user_id=user.user_id, page=1, page_size=limit)
@@ -301,7 +313,8 @@ async def get_analysis_status(
     ctx: Context,
 ) -> dict[str, Any]:
     """State of an analysis: status (pending, running, completed, failed, timeout,
-    cancelled), progress in percent and the pipeline phase it is in."""
+    cancelled), progress in percent, the pipeline phase it is in and, once it has
+    ended, its LLM token usage and cost (`llm_usage`)."""
     user = _current_user(ctx)
     return await asyncio.to_thread(_run_payload, run_id, user, _status_payload)
 
@@ -313,7 +326,7 @@ async def get_analysis_results(
     """Results of an analysis in compact form: the headline equation and the shortlist
     with holdout and cross-validation scores, how the data was split, derived
     time-series features, the agent's conclusions, the comparison with published laws,
-    the explanation, warnings and LLM cost.
+    the explanation, warnings, and the LLM token usage and cost (`llm_usage`).
 
     `summary` is null until results exist (the status is then still pending or running,
     or the run failed: see `error`).
@@ -345,7 +358,33 @@ async def cancel_analysis(
     return {"run_id": run_id, "message": "Analysis cancelled (or already finished)."}
 
 
-TOOLS = (start_analysis, get_analysis_status, get_analysis_results, list_analyses, cancel_analysis)
+async def get_usage(
+    ctx: Context,
+    since: Annotated[
+        datetime | None,
+        Field(description="Count analyses started at or after this time, e.g. 2026-11-01."),
+    ] = None,
+    until: Annotated[
+        datetime | None,
+        Field(description="Count analyses started before this time, e.g. 2026-12-01."),
+    ] = None,
+) -> UsageReportResponse:
+    """LLM token usage and cost of this account's analyses in a period (all of them
+    when no period is given): calls, input, cached, output and reasoning tokens, web
+    searches and USD cost, in total and per model, and how many analyses they come
+    from. Failed and cancelled analyses count with what they used before stopping."""
+    user = _current_user(ctx)
+    return await asyncio.to_thread(_usage_payload, user, since, until)
+
+
+TOOLS = (
+    start_analysis,
+    get_analysis_status,
+    get_analysis_results,
+    list_analyses,
+    cancel_analysis,
+    get_usage,
+)
 
 
 # ---------------------------------------------------------------------------

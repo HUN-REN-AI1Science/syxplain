@@ -9,6 +9,7 @@ from backend.services.run_digest import (
     build_run_digest,
     phase_for,
     run_digest_payload,
+    run_state,
     run_warnings,
 )
 
@@ -149,11 +150,35 @@ def test_payload_has_no_summary_before_results_exist():
         problem_description={"target_variable": "y"},
         error=None,
         results=None,
+        usage=None,
     )
     payload = run_digest_payload(run)
     assert payload["status"] == "running" and payload["summary"] is None
+    assert payload["llm_usage"] is None
     assert payload["phase"]["name"] == "discovery_agent"
     assert payload["target_variable"] == "y"
 
     run.results, run.status = _results(), RunStatus.COMPLETED
     assert run_digest_payload(run)["summary"]["headline"]["model_id"] == "S1"
+
+
+def _usage(input_tokens: int, cost: float) -> dict:
+    row = {"calls": 1, "input_tokens": input_tokens, "output_tokens": 10, "cost_usd": cost}
+    return {"models": {"openai/gpt-5.5": row}, "total_cost_usd": cost, "unpriced_models": []}
+
+
+def test_usage_of_a_run():
+    run = SimpleNamespace(
+        id="r1",
+        status=RunStatus.FAILED,
+        progress=40,
+        problem_description={},
+        error="boom",
+        results=None,
+        usage=_usage(100, 0.01),  # a failed run: usage stored without results
+    )
+    assert run_state(run)["llm_usage"]["total_tokens"] == 110
+
+    # Only the usage column is read: run lists defer the results
+    run.usage, run.results = None, {"usage": _usage(500, 0.05)}
+    assert run_state(run)["llm_usage"] is None

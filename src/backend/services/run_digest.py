@@ -11,6 +11,7 @@ explanation, the warnings and the LLM cost.
 from typing import Any
 
 from backend.core.constants import RunStatus
+from backend.infrastructure.monitoring.llm_costs import usage_totals
 from backend.services.progress_service import get_progress_phases
 
 MAX_DIGEST_EQUATIONS = 10
@@ -240,6 +241,9 @@ def run_state(run) -> dict[str, Any]:
         "phase": phase_for(run.status, run.progress),
         "target_variable": (run.problem_description or {}).get("target_variable"),
         "error": run.error,
+        # Null until the run ends. From the usage column only (migration 003 copied it
+        # there for older runs): run lists defer the large results column.
+        "llm_usage": usage_totals(run.usage),
     }
 
 

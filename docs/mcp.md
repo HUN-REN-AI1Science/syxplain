@@ -13,10 +13,11 @@ settings, and the endpoint refuses accounts without server-key access.
 | Tool | Purpose |
 |---|---|
 | `start_analysis` | Start an analysis of a table passed as CSV text, with the project description, the target column and a description of each predictor. Optional `literature_text`: the user's own literature, read in addition to the web literature research (`web_literature: false` turns the web research off, only together with `literature_text`). The recommendation is chosen among the equations coherent with the context and the literature (see [api.md](api.md#context-and-literature)). Returns a `run_id` at once |
-| `get_analysis_status` | Status, progress and pipeline phase of a run |
-| `get_analysis_results` | The outcome in compact form: headline equation and shortlist with holdout and cross-validation scores, data split, derived time-series features, the agent's conclusions, comparison with published laws, explanation, warnings, LLM cost |
-| `list_analyses` | The account's most recent runs |
+| `get_analysis_status` | Status, progress and pipeline phase of a run; once it has ended, its LLM token usage and cost (`llm_usage`) |
+| `get_analysis_results` | The outcome in compact form: headline equation and shortlist with holdout and cross-validation scores, data split, derived time-series features, the agent's conclusions, comparison with published laws, explanation, warnings, LLM token usage and cost |
+| `list_analyses` | The account's most recent runs, each with its `llm_usage` |
 | `cancel_analysis` | Stop a pending or running run |
+| `get_usage` | LLM tokens and cost of the account's runs over a period (`since`, `until`, both optional), in total and per model. The fields are those of `GET /api/v1/usage` (see [api.md](api.md#token-usage)) |
 
 An analysis typically takes 10 to 30 minutes, so no tool waits for it. The server's
 instructions tell the assistant to start the run, tell the user how long it takes, and

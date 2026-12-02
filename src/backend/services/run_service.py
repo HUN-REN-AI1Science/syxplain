@@ -6,6 +6,8 @@ and managing analysis runs.
 """
 
 import logging
+from collections import Counter
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -18,6 +20,7 @@ from backend.core.exceptions import (
     ValidationError,
 )
 from backend.infrastructure.database.models import Run
+from backend.infrastructure.monitoring.llm_costs import add_up_usage
 from backend.infrastructure.slurm import get_slurm_backend
 from backend.repositories.artifact_repository import ArtifactRepository
 from backend.repositories.file_repository import FileRepository
@@ -28,7 +31,7 @@ from backend.repositories.run_repository import (
     RunRepository,
 )
 from backend.services.file_service import FileService, get_file_service
-from backend.utils import parse_uuid
+from backend.utils import parse_uuid, to_naive_utc
 from backend.utils.url_safety import UnsafeUrlError, ensure_public_http_url
 from backend.utils.user_llm import UserLLM
 
@@ -130,6 +133,24 @@ class RunService:
         )
 
         return self.run_repo.get_user_runs(parse_uuid(user_id), filters, pagination)
+
+    def usage_report(
+        self, user_id: str, since: datetime | None = None, until: datetime | None = None
+    ) -> dict[str, Any]:
+        """
+        LLM token usage and cost of a user's runs created in [since, until): the totals,
+        per model, and how many runs (by status) they come from.
+        """
+        since, until = to_naive_utc(since), to_naive_utc(until)
+        if since and until and until <= since:
+            raise ValidationError("'until' must be later than 'since'", field="until")
+        rows = self.run_repo.get_usage_rows(parse_uuid(user_id), since, until)
+        return {
+            "since": since,
+            "until": until,
+            "runs": len(rows),
+            "runs_by_status": dict(Counter(status for status, _ in rows)),
+        } | add_up_usage([usage for _, usage in rows])
 
     def get_run_details(self, run_id: str, user_id: str) -> dict[str, Any]:
         """

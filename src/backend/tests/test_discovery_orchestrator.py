@@ -14,7 +14,12 @@ from backend.core.constants import RunStatus
 from backend.infrastructure.slurm import JobState, SlurmTask, TaskResult
 from backend.services import llm_service
 from backend.services.discovery.session import DiscoverySession
-from backend.services.orchestrator_service import AnalysisContext, AnalysisOrchestrator
+from backend.services.orchestrator_service import (
+    AnalysisCancelledError,
+    AnalysisContext,
+    AnalysisOrchestrator,
+    OrchestratorError,
+)
 from backend.utils.user_llm import UserLLM
 
 STRICT = dspy.ChatAdapter(use_json_adapter_fallback=False)
@@ -222,8 +227,8 @@ def test_explanation_failure_still_completes(orchestrator, monkeypatch, user_key
     clear_settings_cache()
     statuses = []
 
-    def update(run_id, status, results=None, error=None):
-        statuses.append((status, results, error))
+    def update(run_id, status, results=None, error=None, usage=None):
+        statuses.append((status, results, error, usage))
         return True
 
     monkeypatch.setattr(orchestrator, "_update_run_status", update)
@@ -244,6 +249,8 @@ def test_explanation_failure_still_completes(orchestrator, monkeypatch, user_key
     results = asyncio.run(orchestrator.run_analysis(ctx))
 
     assert statuses[-1][0] == RunStatus.COMPLETED
+    # The usage is stored with the completed status
+    assert statuses[-1][3] is results["usage"] and "models" in results["usage"]
     assert results["discovery"] and results["equations"]
     assert results["warnings"][-1]["stage"] == "explanation"
     assert "explainer down" in results["warnings"][-1]["message"]
@@ -438,3 +445,34 @@ def test_feature_stage_is_skipped_for_unordered_data(orchestrator, monkeypatch):
     monkeypatch.setattr(orchestrator, "_discovery_lm", broken_lm)
     asyncio.run(orchestrator._run_discovery(_context(), PYSR_CONFIG, StubProgress()))
     assert called == []
+
+
+@pytest.mark.parametrize(
+    "error, outcome",
+    [(RuntimeError("config model down"), "failed"), (AnalysisCancelledError(), "cancelled")],
+)
+def test_failed_and_cancelled_runs_store_their_usage(orchestrator, monkeypatch, error, outcome):
+    statuses, stored_usage = [], []
+
+    def update(run_id, status, results=None, error=None, usage=None):
+        statuses.append((status, error, usage))
+        return True
+
+    monkeypatch.setattr(orchestrator, "_update_run_status", update)
+    monkeypatch.setattr(orchestrator, "_store_usage", lambda run_id, u: stored_usage.append(u))
+    monkeypatch.setattr(orchestrator, "_generate_feature_visualizations", lambda ctx: [])
+
+    async def broken_config(*a, **k):
+        raise error
+
+    monkeypatch.setattr(orchestrator, "_generate_pysr_config", broken_config)
+    with pytest.raises((OrchestratorError, AnalysisCancelledError)):
+        asyncio.run(orchestrator.run_analysis(_context(progress=StubProgress())))
+
+    empty = {"models": {}, "total_cost_usd": 0.0, "unpriced_models": []}
+    if outcome == "failed":  # stored with the failed status
+        status, message, usage = statuses[-1]
+        assert status == RunStatus.FAILED and "config model down" in message
+        assert usage == empty and stored_usage == []
+    else:  # cancel_run set the status; the usage is stored on its own
+        assert statuses[-1][0] == RunStatus.RUNNING and stored_usage == [empty]
