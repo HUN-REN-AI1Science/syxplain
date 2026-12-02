@@ -587,3 +587,9 @@
 [data-theme='dark'] .text-brand-800 {
   color: #93b4ff !important;
 }
+
+/* Wide equations scroll sideways; keep the scrollbar visible as the hint */
+.mathjax-equation {
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}

@@ -107,7 +107,7 @@ export const ResultContent: React.FC<ResultContentProps> = ({
           <SectionErrorBoundary name="The time-series section">
             <section
               id="series-section"
-              className="rounded-xl border border-[var(--color-border)] bg-surface p-6"
+              className="rounded-xl border border-[var(--color-border)] bg-surface p-4 sm:p-6"
             >
               <SeriesSection series={discovery.series} targetColumn={targetColumn} />
             </section>
@@ -115,7 +115,7 @@ export const ResultContent: React.FC<ResultContentProps> = ({
         )}
         {discovery.dynamics && (
           <SectionErrorBoundary name="The rate-law section">
-            <section className="rounded-xl border border-[var(--color-border)] bg-surface p-6">
+            <section className="rounded-xl border border-[var(--color-border)] bg-surface p-4 sm:p-6">
               <DynamicsSection
                 dynamics={discovery.dynamics}
                 targetColumn={targetColumn}

@@ -179,7 +179,7 @@ export const DiscoveryReportPanel: React.FC<DiscoveryReportPanelProps> = ({ repo
   if (contents.length > 0) contents[0] = contents[0][0].toUpperCase() + contents[0].slice(1);
 
   return (
-    <section className="rounded-xl border border-[var(--color-border)] bg-surface p-6 space-y-6">
+    <section className="rounded-xl border border-[var(--color-border)] bg-surface p-4 sm:p-6 space-y-6">
       <div className="flex items-start gap-2">
         <button
           type="button"

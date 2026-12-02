@@ -62,6 +62,73 @@ const equationMath = (eq: Equation, targetVariable?: string | null): string => {
   return `\`${lhs ? `${escapeForAsciiMath(lhs)} = ` : ''}${escapeForAsciiMath(eq.equation)}\``;
 };
 
+/** Plain-text "lhs = rhs" of an equation, for copying and the wrapped text view */
+const equationText = (eq: Equation, targetVariable?: string | null): string => {
+  const lhs = eq.target_alias || targetVariable;
+  return `${lhs ? `${lhs} = ` : ''}${eq.equation}`;
+};
+
+/**
+ * The rendered formula, scrollable when wide, with a copy button and a wrapped plain-text
+ * view so a long equation can be read in full at any screen width
+ */
+const FormulaBox: React.FC<{
+  equation: Equation;
+  targetVariable?: string | null;
+  className: string;
+}> = ({ equation, targetVariable, className }) => {
+  const [plain, setPlain] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const text = equationText(equation, targetVariable);
+  const copy = () => {
+    navigator.clipboard
+      ?.writeText(text)
+      .then(() => {
+        setCopied(true);
+        window.setTimeout(() => setCopied(false), 1500);
+      })
+      .catch(() => undefined);
+  };
+  return (
+    <div>
+      <div className={`${className} overflow-x-auto mathjax-equation`}>
+        <MathJaxContext config={mathJaxConfig}>
+          <MathJax inline dynamic>
+            {equationMath(equation, targetVariable)}
+          </MathJax>
+        </MathJaxContext>
+      </div>
+      <div className="mt-1 flex items-center gap-3 text-xs">
+        <button
+          type="button"
+          onClick={() => setPlain(!plain)}
+          aria-expanded={plain}
+          className="bg-transparent border-0 p-0 cursor-pointer text-link hover:underline"
+        >
+          <i className="pi pi-align-left mr-1 text-[0.7rem]" aria-hidden="true"></i>
+          {plain ? 'Hide plain text' : 'Plain text'}
+        </button>
+        <button
+          type="button"
+          onClick={copy}
+          className="bg-transparent border-0 p-0 cursor-pointer text-link hover:underline"
+        >
+          <i
+            className={`pi ${copied ? 'pi-check' : 'pi-copy'} mr-1 text-[0.7rem]`}
+            aria-hidden="true"
+          ></i>
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      {plain && (
+        <pre className="mt-2 mb-0 bg-surface-alt rounded-lg p-3 border border-[var(--color-border)] font-mono text-sm text-primary whitespace-pre-wrap break-all">
+          {text}
+        </pre>
+      )}
+    </div>
+  );
+};
+
 /** "where k = Kd_value, P = P_olsen" legend of the aliases an equation uses */
 const VariablesLegend: React.FC<{ variables?: Record<string, string> }> = ({ variables }) => {
   const pairs = variableLegend(variables);
@@ -172,7 +239,9 @@ const ScatterPlot: React.FC<{ data: ScatterData }> = ({ data }) => {
 const EquationDetails: React.FC<{
   equation: Equation;
   targetVariable?: string | null;
-}> = ({ equation, targetVariable }) => {
+  /** Off when the formula is already shown above the details (the recommended equation) */
+  showFormula?: boolean;
+}> = ({ equation, targetVariable, showFormula = true }) => {
   const r2 = metricValue(equation);
   const scatterBasis = scatterBasisLabel(equation.scatter_data);
   return (
@@ -205,16 +274,16 @@ const EquationDetails: React.FC<{
         />
       </div>
 
-      <div>
-        <div className="bg-surface-alt rounded-lg p-6 overflow-x-auto border border-[var(--color-border)] mathjax-equation">
-          <MathJaxContext config={mathJaxConfig}>
-            <MathJax inline dynamic>
-              {equationMath(equation, targetVariable)}
-            </MathJax>
-          </MathJaxContext>
+      {showFormula && (
+        <div>
+          <FormulaBox
+            equation={equation}
+            targetVariable={targetVariable}
+            className="bg-surface-alt rounded-lg p-4 sm:p-6 border border-[var(--color-border)]"
+          />
+          <VariablesLegend variables={equation.variables} />
         </div>
-        <VariablesLegend variables={equation.variables} />
-      </div>
+      )}
 
       {equation.overview && (
         <p className="text-secondary leading-relaxed">
@@ -326,8 +395,7 @@ const EquationRow: React.FC<{
         type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="w-full grid items-center gap-3 px-4 py-3 text-left bg-surface border-0 cursor-pointer hover:bg-surface-alt transition-colors"
-        style={{ gridTemplateColumns: '2.25rem minmax(0, 1fr) 4.5rem 5rem 1rem' }}
+        className="w-full grid items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 text-left bg-surface border-0 cursor-pointer hover:bg-surface-alt transition-colors grid-cols-[2rem_minmax(0,1fr)_auto_1rem] sm:grid-cols-[2.25rem_minmax(0,1fr)_4.5rem_5rem_1rem]"
       >
         <span className="w-8 h-8 rounded-lg bg-blue-500 text-white font-bold text-sm flex items-center justify-center">
           {equation.id}
@@ -341,10 +409,16 @@ const EquationRow: React.FC<{
           </span>
           {note && <span className="text-xs text-muted truncate">{note}</span>}
         </span>
-        <span className="text-sm font-semibold text-primary tabular-nums text-right">
-          {r2 !== null ? r2.toFixed(3) : '—'}
+        <span className="flex flex-col items-end">
+          <span className="text-sm font-semibold text-primary tabular-nums text-right">
+            {r2 !== null ? r2.toFixed(3) : '—'}
+          </span>
+          {/* On narrow screens the complexity sits under R² instead of in its own column */}
+          <span className="sm:hidden text-xs text-secondary tabular-nums">
+            c {equation.complexity}
+          </span>
         </span>
-        <span className="text-sm text-secondary tabular-nums text-right">
+        <span className="hidden sm:block text-sm text-secondary tabular-nums text-right">
           {equation.complexity}
         </span>
         <i
@@ -353,7 +427,7 @@ const EquationRow: React.FC<{
         ></i>
       </button>
       {open && (
-        <div className="px-4 pb-5 pt-1 bg-[var(--color-surface)]">
+        <div className="px-3 sm:px-4 pb-5 pt-1 bg-[var(--color-surface)]">
           <EquationDetails equation={equation} targetVariable={targetVariable} />
         </div>
       )}
@@ -416,6 +490,7 @@ const EquationResultsView: React.FC<EquationResultsViewProps> = ({
   hasEvidence = false,
 }) => {
   const [showAllOthers, setShowAllOthers] = useState(false);
+  const [showHeroDetails, setShowHeroDetails] = useState(false);
   const { equations = [], summary, recommendation } = data;
   // The selector's headline is the single recommended model. Runs from before it existed
   // fall back to the explanation AI's recommendation.
@@ -476,7 +551,7 @@ const EquationResultsView: React.FC<EquationResultsViewProps> = ({
     <div className="space-y-6">
       {/* Summary Section */}
       {summary && (
-        <div className="bg-gradient-to-br from-brand-50 to-surface-alt rounded-xl border border-[var(--color-border)] p-6">
+        <div className="bg-gradient-to-br from-brand-50 to-surface-alt rounded-xl border border-[var(--color-border)] p-4 sm:p-6">
           <div className="flex items-center gap-2 mb-4">
             <h3 className="text-lg font-bold text-primary font-heading flex items-center gap-2">
               <i className="pi pi-chart-bar text-brand-500"></i>
@@ -580,22 +655,25 @@ const EquationResultsView: React.FC<EquationResultsViewProps> = ({
               ? (recommendation.rationale ?? [])
               : [];
           return (
-            <div className="bg-[rgba(34,197,94,0.06)] rounded-xl border border-[rgba(34,197,94,0.2)] p-6">
-              <div className="flex items-start gap-4">
-                <div className="w-10 h-10 bg-green-500 rounded-lg flex items-center justify-center flex-shrink-0">
+            <div className="bg-[rgba(34,197,94,0.06)] rounded-xl border border-[rgba(34,197,94,0.2)] p-4 sm:p-6">
+              <div className="flex items-start gap-3 sm:gap-4">
+                <div className="hidden sm:flex w-10 h-10 bg-green-500 rounded-lg items-center justify-center flex-shrink-0">
                   <i className="pi pi-star-fill text-white text-lg"></i>
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-lg font-bold font-heading text-primary">
+                  <h3 className="text-lg font-bold font-heading text-primary flex items-center gap-2">
+                    <span className="sm:hidden flex" aria-hidden="true">
+                      <i className="pi pi-star-fill text-green-500 text-base"></i>
+                    </span>
                     Recommended: Equation {recommendedId}
                   </h3>
                   {recommendedEquation && (
-                    <div className="mt-3 bg-surface rounded-lg p-3 border border-[rgba(34,197,94,0.2)] overflow-x-auto mathjax-equation">
-                      <MathJaxContext config={mathJaxConfig}>
-                        <MathJax inline dynamic>
-                          {equationMath(recommendedEquation, targetVariable)}
-                        </MathJax>
-                      </MathJaxContext>
+                    <div className="mt-3">
+                      <FormulaBox
+                        equation={recommendedEquation}
+                        targetVariable={targetVariable}
+                        className="bg-surface rounded-lg p-3 border border-[rgba(34,197,94,0.2)]"
+                      />
                     </div>
                   )}
                   {recommendedEquation && (
@@ -618,6 +696,26 @@ const EquationResultsView: React.FC<EquationResultsViewProps> = ({
                       ))}
                     </ul>
                   )}
+                  {recommendedEquation && (
+                    <div className="mt-3">
+                      <Button
+                        label={showHeroDetails ? 'Hide details' : 'Show details'}
+                        icon={showHeroDetails ? 'pi pi-chevron-up' : 'pi pi-chevron-down'}
+                        aria-expanded={showHeroDetails}
+                        className="p-button-text p-button-sm !text-brand-500 hover:!bg-brand-50 !px-3 !py-2 -ml-3"
+                        onClick={() => setShowHeroDetails(!showHeroDetails)}
+                      />
+                      {showHeroDetails && (
+                        <div className="mt-3 pt-4 border-t border-[rgba(34,197,94,0.2)]">
+                          <EquationDetails
+                            equation={recommendedEquation}
+                            targetVariable={targetVariable}
+                            showFormula={false}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -628,7 +726,7 @@ const EquationResultsView: React.FC<EquationResultsViewProps> = ({
 
       {/* The other equations: compact rows, each opening to the full detail */}
       {others.length > 0 && (
-        <section className="rounded-xl border border-[var(--color-border)] bg-surface p-6 space-y-4">
+        <section className="rounded-xl border border-[var(--color-border)] bg-surface p-4 sm:p-6 space-y-4">
           <div className="flex items-center gap-2 flex-wrap">
             <h3 className="text-lg font-bold text-primary font-heading flex items-center gap-2">
               <i className="pi pi-list text-brand-500"></i>

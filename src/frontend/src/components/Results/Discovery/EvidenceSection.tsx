@@ -149,7 +149,7 @@ export const EvidenceSection: React.FC<EvidenceSectionProps> = ({ report, domain
   return (
     <section
       id="evidence"
-      className="rounded-xl border border-[var(--color-border)] bg-surface p-6 space-y-4"
+      className="rounded-xl border border-[var(--color-border)] bg-surface p-4 sm:p-6 space-y-4"
     >
       <div className="flex items-center gap-2 flex-wrap">
         <h3 className="text-lg font-bold text-primary font-heading flex items-center gap-2">

@@ -64,7 +64,7 @@ const PublicResultsView: React.FC = () => {
     <div className="min-h-screen bg-surface-alt font-sans flex flex-col">
       <PublicHeader />
 
-      <main className="flex-grow py-10 px-4 sm:px-6 lg:px-8">
+      <main className="flex-grow py-4 sm:py-10 px-2 sm:px-6 lg:px-8">
         <div className="max-w-5xl mx-auto">
           <Card className="shadow-xl border-round-2xl overflow-hidden border-none">
             {/* Loading State */}
@@ -94,7 +94,7 @@ const PublicResultsView: React.FC = () => {
 
             {/* Results */}
             {!loading && !error && runData && (
-              <div className="p-4">
+              <div className="p-0 sm:p-4">
                 {/* Header */}
                 <ResultsHeader
                   title="Shared Analysis Results"

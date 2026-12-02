@@ -323,7 +323,7 @@ const ResultsView: React.FC<ResultsViewProps> = ({ runId, fromHistory = false })
   };
 
   return (
-    <div className="p-4">
+    <div className="p-0 sm:p-4">
       <Toast ref={toast} />
 
       {/* Header */}
