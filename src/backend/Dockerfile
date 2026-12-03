@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Builder stage
-FROM python:3.10-slim AS builder
+FROM python:3.15-slim AS builder
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -16,7 +16,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install --python /usr/local/bin/python --prefix=/install -r /tmp/requirements.txt
 
 # Runtime stage
-FROM python:3.10-slim
+FROM python:3.15-slim
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
