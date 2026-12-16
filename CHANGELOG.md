@@ -51,6 +51,8 @@ All notable changes to this project are documented here. The format follows
   relationships and the coherence-first selection reason.
 
 ### Changed
+- The backend uses slurmrestd API `v0.0.44` instead of `v0.0.41`, which Slurm 26.05 and later
+  no longer provide. Slurm 25.11 or later is now required.
 - Repository layout: the source code is now under `src/` (`src/backend/`, `src/frontend/`,
   `src/slurm_worker/`), and the licence file is `LICENSE.txt`. The container images, the
   Python package names and the commands inside the containers are unchanged.

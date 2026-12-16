@@ -4,7 +4,7 @@ Slurm data models.
 Data models for Slurm backend including job submission, status tracking,
 and task input/output.
 
-Compatible with slurmrestd API v0.0.41+
+Compatible with slurmrestd API v0.0.44
 """
 
 import contextlib
@@ -231,7 +231,7 @@ class SlurmJobSubmission:
     """
     Job submission request for slurmrestd.
 
-    Compatible with slurmrestd API v0.0.41+ format.
+    Compatible with slurmrestd API v0.0.44 format.
     """
 
     script: str
@@ -250,7 +250,7 @@ class SlurmJobSubmission:
 
     def to_slurm_request(self) -> dict[str, Any]:
         """
-        Convert to slurmrestd API v0.0.41+ request format.
+        Convert to slurmrestd API v0.0.44 request format.
 
         Returns:
             Dict compatible with slurmrestd job/submit endpoint
@@ -258,7 +258,7 @@ class SlurmJobSubmission:
         # Parse time limit to minutes
         time_minutes = _parse_time_limit(self.time_limit)
 
-        # Build job specification matching slurmrestd v0.0.41 format
+        # Build job specification matching slurmrestd v0.0.44 format
         # Note: nodes must be a string (e.g., "1" or "1-4"), not an integer
         job_spec: dict[str, Any] = {
             "name": self.name,
@@ -289,7 +289,7 @@ class SlurmJobSubmission:
             env_list.append(f"{key}={value}")
         job_spec["environment"] = env_list
 
-        # Output/Error paths (slurmrestd v0.0.41 uses 'standard_output'/'standard_error')
+        # Output/Error paths (slurmrestd v0.0.44 uses 'standard_output'/'standard_error')
         if self.stdout_path:
             job_spec["standard_output"] = self.stdout_path
 

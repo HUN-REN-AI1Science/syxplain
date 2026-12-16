@@ -123,7 +123,7 @@ services:
     environment:
       - PYTHONPATH=/app
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:6820/slurm/v0.0.41/ping')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:6820/slurm/v0.0.44/ping')"]
       interval: 5s
       timeout: 5s
       retries: 5

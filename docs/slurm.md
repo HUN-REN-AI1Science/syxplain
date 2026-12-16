@@ -32,7 +32,7 @@ a local Slurm emulator by default. See [Local development without a cluster](#lo
 ## How it works
 
 The backend talks to the cluster only through the
-[slurmrestd](https://slurm.schedmd.com/rest.html) REST API (version `v0.0.41`). It does
+[slurmrestd](https://slurm.schedmd.com/rest.html) REST API (version `v0.0.44`). It does
 not copy files to the cluster. Task input travels over HTTP in the other direction: the
 job, once it runs on a compute node, fetches its input from the backend and posts
 progress and results back to it.
@@ -44,7 +44,7 @@ sequenceDiagram
     participant N as Compute node<br/>(slurm_worker)
 
     B->>B: store task input in Run.input_data[task_key]
-    B->>R: POST /slurm/v0.0.41/job/submit (job script)
+    B->>R: POST /slurm/v0.0.44/job/submit (job script)
     R-->>B: Slurm job ID
     Note over R,N: Slurm schedules the job
     N->>B: GET {CALLBACK_URL}/input/{run_id}?task_type=pysr&task_key=pysr_2
@@ -54,14 +54,14 @@ sequenceDiagram
     end
     N->>B: POST {CALLBACK_URL}/complete/{run_id} (or /error/{run_id})
     B->>B: store results in Run.results["tasks"][task_key]
-    B->>R: GET /slurm/v0.0.41/job/{job_id} (polled every JOB_POLL_INTERVAL s)
+    B->>R: GET /slurm/v0.0.44/job/{job_id} (polled every JOB_POLL_INTERVAL s)
 ```
 
 Step by step:
 
 1. The backend stores the search input (data table, target, predictors, PySR settings)
    in the database under `Run.input_data[task_key]`.
-2. It submits a job script through `POST /slurm/v0.0.41/job/submit`. The script exports
+2. It submits a job script through `POST /slurm/v0.0.44/job/submit`. The script exports
    `CALLBACK_URL` (the backend's `WORKER_CALLBACK_URL`) and `CALLBACK_TOKEN`, then runs the
    worker, either in the Singularity image (`SLURM_CONTAINER_PATH`) or with
    `python -m slurm_worker` in a conda environment.
@@ -90,7 +90,8 @@ On the cluster (ask your cluster administrators if you are unsure):
 
 - slurmrestd with JWT authentication. The cluster must run slurmrestd and accept JWT
   tokens (`AuthAltTypes=auth/jwt`), so that `scontrol token` works for your account. The
-  backend uses API version `v0.0.41`, which Slurm 23.11 and later provide.
+  backend uses API version `v0.0.44`, which Slurm 25.11, 26.05, 26.11 and 27.05 provide
+  ([added in 25.11, removed in 27.11](https://slurm.schedmd.com/rest_clients.html)).
 - A cluster account that may submit jobs, with access to a login node.
 - A shared directory that exists on every compute node and is writable by that
   account. It becomes `SLURM_STAGING_DIR` (job logs, the Julia depot, and the worker image
@@ -180,7 +181,7 @@ All settings are environment variables read by the backend (`SlurmSettings` and
 
 | Variable | Default | Description |
 |---|---|---|
-| `SLURM_API_URL` | (none, required) | Base URL of slurmrestd, for example `http://slurm.example.org:6820`. The backend appends `/slurm/v0.0.41/...`. |
+| `SLURM_API_URL` | (none, required) | Base URL of slurmrestd, for example `http://slurm.example.org:6820`. The backend appends `/slurm/v0.0.44/...`. |
 | `SLURM_AUTH_TOKEN` | (none, required) | JWT from `scontrol token`, sent as `Authorization: Bearer`. |
 | `SLURM_USER_NAME` | `slurm` | Cluster account the jobs run as, sent as `Slurm-User-Name`. Must match the token. |
 
@@ -340,7 +341,7 @@ From the backend host (or container):
 ```bash
 curl -H "Authorization: Bearer $SLURM_AUTH_TOKEN" \
      -H "Slurm-User-Name: $SLURM_USER_NAME" \
-     "$SLURM_API_URL/slurm/v0.0.41/ping"
+     "$SLURM_API_URL/slurm/v0.0.44/ping"
 ```
 
 A JSON response with `"pings"` and the Slurm version in `meta` means the URL, token and
@@ -450,7 +451,7 @@ Through the REST API:
 ```bash
 curl -H "Authorization: Bearer $SLURM_AUTH_TOKEN" \
      -H "Slurm-User-Name: $SLURM_USER_NAME" \
-     "$SLURM_API_URL/slurm/v0.0.41/job/<job_id>"
+     "$SLURM_API_URL/slurm/v0.0.44/job/<job_id>"
 ```
 
 ### Logs

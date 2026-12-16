@@ -4,7 +4,7 @@ Slurm REST API client.
 Provides async interface for interacting with slurmrestd API for job submission
 and status monitoring.
 
-Compatible with slurmrestd API v0.0.41+
+Compatible with slurmrestd API v0.0.44
 """
 
 import asyncio
@@ -21,8 +21,9 @@ from backend.infrastructure.slurm.models import (
 
 logger = logging.getLogger(__name__)
 
-# Slurm REST API version - hardcoded, change here if needed
-API_VERSION = "v0.0.41"
+# Slurm REST API version, used by every request of the backend. Slurm 25.11 to 27.05 provide
+# v0.0.44 (removed in 27.11). dev/mock_slurmrestd.py and docker-compose.yml must match.
+API_VERSION = "v0.0.44"
 
 
 class SlurmClientError(Exception):
@@ -70,7 +71,7 @@ class SlurmClient:
     Async client for slurmrestd API.
 
     Handles job submission, file staging, status monitoring, and job cancellation.
-    Compatible with modern slurmrestd API (v0.0.41+).
+    Compatible with modern slurmrestd API (v0.0.44).
 
     Usage:
         client = SlurmClient()

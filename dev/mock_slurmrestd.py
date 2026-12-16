@@ -1,7 +1,7 @@
 """
 Local Slurm emulator for development.
 
-Impersonates the slurmrestd REST API (v0.0.41) so the backend can submit
+Impersonates the slurmrestd REST API (v0.0.44) so the backend can submit
 and monitor jobs without a real Slurm cluster.
 
 - PySR tasks, default: faked (no Julia/PySR needed). The emulator fetches
@@ -441,7 +441,7 @@ atexit.register(_cleanup)
 # FastAPI app
 # ---------------------------------------------------------------------------
 
-app = FastAPI(title="Mock slurmrestd", version="0.0.41")
+app = FastAPI(title="Mock slurmrestd", version="0.0.44")
 
 
 def _job_to_slurm_json(job: MockJob) -> dict:
@@ -458,13 +458,13 @@ def _job_to_slurm_json(job: MockJob) -> dict:
     }
 
 
-@app.get("/slurm/v0.0.41/ping")
+@app.get("/slurm/v0.0.44/ping")
 async def ping():
     """Health check endpoint."""
     return {"status": "ok", "mock": True}
 
 
-@app.post("/slurm/v0.0.41/job/submit")
+@app.post("/slurm/v0.0.44/job/submit")
 async def submit_job(request: Request):
     """Submit a job -- parse script and dispatch to real worker or mock."""
     body = await request.json()
@@ -484,7 +484,7 @@ async def submit_job(request: Request):
     return {"job_id": job.job_id}
 
 
-@app.get("/slurm/v0.0.41/job/{job_id}")
+@app.get("/slurm/v0.0.44/job/{job_id}")
 async def get_job(job_id: int):
     """Get job status."""
     job = store.get(job_id)
@@ -497,7 +497,7 @@ async def get_job(job_id: int):
     return {"jobs": [_job_to_slurm_json(job)]}
 
 
-@app.delete("/slurm/v0.0.41/job/{job_id}")
+@app.delete("/slurm/v0.0.44/job/{job_id}")
 async def cancel_job(job_id: int):
     """Cancel a running job."""
     job = store.get(job_id)
