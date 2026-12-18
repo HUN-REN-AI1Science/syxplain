@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from backend.core.config import get_settings, get_slurm_settings
 from backend.infrastructure.database.models import Run
 from backend.infrastructure.llm.client import literature_available
+from backend.infrastructure.slurm.client import API_VERSION
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +105,7 @@ class SystemMonitorService:
             import httpx
 
             response = httpx.get(
-                f"{slurm_settings.api_url}/slurm/v0.0.41/diag",
+                f"{slurm_settings.api_url}/slurm/{API_VERSION}/diag",
                 headers={
                     "Authorization": f"Bearer {slurm_settings.auth_token}",
                     "Slurm-User-Name": slurm_settings.user_name,
@@ -138,7 +139,7 @@ class SystemMonitorService:
 
             # Get cluster info
             diag_response = httpx.get(
-                f"{slurm_settings.api_url}/slurm/v0.0.41/diag",
+                f"{slurm_settings.api_url}/slurm/{API_VERSION}/diag",
                 headers={
                     "Authorization": f"Bearer {slurm_settings.auth_token}",
                     "Slurm-User-Name": slurm_settings.user_name,
@@ -153,7 +154,7 @@ class SystemMonitorService:
 
             # Get jobs info
             jobs_response = httpx.get(
-                f"{slurm_settings.api_url}/slurm/v0.0.41/jobs",
+                f"{slurm_settings.api_url}/slurm/{API_VERSION}/jobs",
                 headers={
                     "Authorization": f"Bearer {slurm_settings.auth_token}",
                     "Slurm-User-Name": slurm_settings.user_name,
@@ -166,7 +167,7 @@ class SystemMonitorService:
 
             # Get partitions info
             partitions_response = httpx.get(
-                f"{slurm_settings.api_url}/slurm/v0.0.41/partitions",
+                f"{slurm_settings.api_url}/slurm/{API_VERSION}/partitions",
                 headers={
                     "Authorization": f"Bearer {slurm_settings.auth_token}",
                     "Slurm-User-Name": slurm_settings.user_name,
@@ -181,7 +182,7 @@ class SystemMonitorService:
 
             # Get nodes info
             nodes_response = httpx.get(
-                f"{slurm_settings.api_url}/slurm/v0.0.41/nodes",
+                f"{slurm_settings.api_url}/slurm/{API_VERSION}/nodes",
                 headers={
                     "Authorization": f"Bearer {slurm_settings.auth_token}",
                     "Slurm-User-Name": slurm_settings.user_name,
