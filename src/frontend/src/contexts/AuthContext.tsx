@@ -8,6 +8,7 @@ import React, {
   useRef,
 } from 'react';
 import { useAuth as useOidcAuth } from 'react-oidc-context';
+import { OidcClient } from 'oidc-client-ts';
 import { permissionsService, setTokenGetter, setSignOutHandler } from '@services/api';
 
 interface AuthUser {
@@ -22,7 +23,7 @@ interface AuthContextType {
   user: AuthUser | null;
   signIn: () => Promise<void>;
   signInWithSSO: () => Promise<void>;
-  signUp: () => void;
+  signUp: () => Promise<void>;
   signOut: () => Promise<void>;
   resetPassword: () => void;
   openAccountConsole: () => void;
@@ -117,17 +118,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
-  const signUp = () => {
-    const settings = oidc.settings;
-    const authority = settings.authority;
-    const clientId = settings.client_id;
-    const redirectUri = settings.redirect_uri;
-    window.location.href =
-      `${authority}/protocol/openid-connect/registrations` +
-      `?client_id=${encodeURIComponent(clientId)}` +
-      `&redirect_uri=${encodeURIComponent(redirectUri)}` +
-      `&response_type=code` +
-      `&scope=openid email profile`;
+  // Registration is Keycloak's authorize endpoint in its register flavour.
+  // Hand-building that URL misses the PKCE parameters this client requires
+  // (Keycloak then bounces back with "Missing parameter: code_challenge_method"),
+  // so the request is created through a low-level OidcClient whose static
+  // metadata points at the registrations endpoint. Its state and code_verifier
+  // land in the same session store the provider's callback reads, so the
+  // redirect back after registration flows through the normal OIDC callback.
+  const signUp = async () => {
+    const { authority, client_id, redirect_uri, scope } = oidc.settings;
+    const registerClient = new OidcClient({
+      authority,
+      client_id,
+      redirect_uri,
+      scope,
+      response_type: 'code',
+      metadata: {
+        issuer: authority,
+        authorization_endpoint: `${authority}/protocol/openid-connect/registrations`,
+        token_endpoint: `${authority}/protocol/openid-connect/token`,
+        jwks_uri: `${authority}/protocol/openid-connect/certs`,
+      },
+    });
+    const { url } = await registerClient.createSigninRequest({});
+    window.location.href = url;
   };
 
   const signOut = async () => {
