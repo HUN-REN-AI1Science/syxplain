@@ -593,3 +593,229 @@
   scrollbar-width: thin;
   -webkit-overflow-scrolling: touch;
 }
+
+/* ==========================================================================
+   Landing Page
+   Brand-tinted surfaces for the signed-out home page. Dark mode needs
+   explicit values because some brand tokens (200/800) do not shift on
+   their own, and Tailwind opacity modifiers do not work on var() colors.
+   ========================================================================== */
+
+:root {
+  --landing-badge-bg: var(--color-brand-50);
+  --landing-badge-border: var(--color-brand-200);
+  --landing-badge-ink: var(--color-brand-800);
+  --landing-tile-bg: var(--color-brand-50);
+  --landing-tile-ink: var(--color-brand-500);
+  --landing-tag-ok-ink: #15803d;
+  --landing-check-ink: #16a34a;
+  --landing-num-ink: rgba(92, 124, 250, 0.55);
+  --landing-connector-ink: rgba(92, 124, 250, 0.45);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --landing-badge-bg: #172554;
+    --landing-badge-border: rgba(91, 124, 250, 0.35);
+    --landing-badge-ink: #93b4ff;
+    --landing-tile-bg: #172554;
+    --landing-tile-ink: #91a7ff;
+    --landing-tag-ok-ink: #6ee7b7;
+    --landing-check-ink: #6ee7b7;
+    --landing-num-ink: rgba(145, 167, 255, 0.4);
+    --landing-connector-ink: rgba(145, 167, 255, 0.35);
+  }
+}
+
+[data-theme='dark'] {
+  --landing-badge-bg: #172554;
+  --landing-badge-border: rgba(91, 124, 250, 0.35);
+  --landing-badge-ink: #93b4ff;
+  --landing-tile-bg: #172554;
+  --landing-tile-ink: #91a7ff;
+  --landing-tag-ok-ink: #6ee7b7;
+  --landing-check-ink: #6ee7b7;
+  --landing-num-ink: rgba(145, 167, 255, 0.4);
+  --landing-connector-ink: rgba(145, 167, 255, 0.35);
+}
+
+.landing-badge {
+  background-color: var(--landing-badge-bg);
+  border-color: var(--landing-badge-border);
+  color: var(--landing-badge-ink);
+}
+
+.landing-icon-tile {
+  background-color: var(--landing-tile-bg);
+  color: var(--landing-tile-ink);
+}
+
+.landing-accent {
+  color: var(--color-link);
+}
+
+.landing-link {
+  color: var(--color-link);
+}
+
+.landing-link:hover {
+  text-decoration: underline;
+}
+
+.landing-navlink {
+  color: var(--color-text-secondary);
+}
+
+.landing-navlink:hover {
+  color: var(--color-link);
+  background-color: color-mix(in srgb, var(--color-brand-500) 8%, transparent);
+}
+
+.landing-num {
+  color: var(--landing-num-ink);
+}
+
+.landing-connector {
+  background-color: var(--landing-connector-ink);
+}
+
+.landing-node-accent {
+  color: var(--color-link);
+  border-color: color-mix(in srgb, var(--color-brand-500) 35%, var(--color-border));
+}
+
+.landing-feed-icon {
+  color: var(--color-link);
+}
+
+.landing-bar {
+  background-color: var(--color-brand-400);
+}
+
+.landing-bar-lead {
+  background-color: var(--color-link);
+}
+
+.landing-tag-ok {
+  background-color: rgba(34, 197, 94, 0.12);
+  color: var(--landing-tag-ok-ink);
+}
+
+.landing-check {
+  color: var(--landing-check-ink);
+}
+
+/* --------------------------------------------------------------------------
+   Landing animations
+   -------------------------------------------------------------------------- */
+
+@keyframes landingLivePing {
+  0% {
+    transform: scale(1);
+    opacity: 0.7;
+  }
+  75%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.landing-live-ping {
+  animation: landingLivePing 1.6s var(--ease-default) infinite;
+}
+
+@keyframes landingDraw {
+  from {
+    stroke-dashoffset: var(--draw-length, 400);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.landing-draw {
+  stroke-dasharray: var(--draw-length, 400);
+  animation: landingDraw 1.2s var(--ease-spring) both;
+}
+
+@keyframes landingVerdictPop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.landing-verdict-pop {
+  animation: landingVerdictPop var(--duration-slower) var(--ease-spring) both;
+}
+
+@keyframes landingNodePop {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.landing-node-pop {
+  animation: landingNodePop 450ms var(--ease-spring) both;
+}
+
+@keyframes landingFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+.landing-float {
+  animation: landingFloat 7s ease-in-out infinite;
+}
+
+@keyframes landingBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.landing-blink {
+  animation: landingBlink 1.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-live-ping,
+  .landing-draw,
+  .landing-verdict-pop,
+  .landing-node-pop,
+  .landing-float,
+  .landing-blink {
+    animation: none !important;
+  }
+
+  .landing-draw {
+    stroke-dashoffset: 0;
+  }
+
+  .landing-node-pop {
+    opacity: 1;
+  }
+}

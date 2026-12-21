@@ -8,6 +8,7 @@ import ResultsView from '@pages/results/ResultsView';
 import HistoryView from '@pages/HistoryView';
 import ProfileView from '@pages/ProfileView';
 import HelpView from '@pages/HelpView';
+import LandingPage from '@pages/LandingPage';
 import AdminLayout from '@pages/admin/AdminLayout';
 import PublicResultsView from '@pages/results/PublicResultsView';
 import { AuthProvider, useAuth } from '@contexts/AuthContext';
@@ -269,20 +270,20 @@ function App() {
 }
 
 function AuthGate() {
-  const { user, loading, signIn } = useAuth();
+  const { user, loading } = useAuth();
 
-  useEffect(() => {
-    if (!loading && !user) {
-      signIn();
-    }
-  }, [loading, user, signIn]);
-
-  if (loading || !user) {
+  // Signed-out visitors get the public landing page; the log in and
+  // create-account buttons start the Keycloak flow from there.
+  if (loading) {
     return (
       <div className="min-h-screen bg-page flex items-center justify-center">
         <i className="pi pi-spin pi-spinner text-brand-500 text-4xl" />
       </div>
     );
+  }
+
+  if (!user) {
+    return <LandingPage />;
   }
 
   return <MainApp />;
