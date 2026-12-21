@@ -8,7 +8,7 @@ directory.
 Runtime-generated content, lives on the server, do not commit:
 
 - `opendkim/keys/syxplain.ai1science.net/mail.private` and `mail.txt`
-  (DKIM key pair, generated on the server, see `deploy/MAIL.md`)
+  (DKIM key pair, generated on the server, see the operator's mail guide)
 - `opendkim/KeyTable`, `SigningTable`, `TrustedUsers` entries written by
   `setup config dkim`
 

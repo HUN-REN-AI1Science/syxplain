@@ -241,7 +241,7 @@ services:
   # so it is never exposed to the internet. The Keycloak realm points at
   # host "mail", port 25 (see smtpServer in keycloak/realm-export.json).
   # DKIM keys live in ./mail/config/opendkim/keys/ (generated on the server;
-  # see deploy/MAIL.md). PERMIT_DOCKER=connected-networks trusts clients on
+  # see the operator's mail guide). PERMIT_DOCKER=connected-networks trusts clients on
   # this network; SPOOF_PROTECTION=0 because senders (no-reply@...) are not
   # local mailboxes in this send-only setup.
   mail:
