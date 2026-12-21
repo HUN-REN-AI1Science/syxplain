@@ -236,6 +236,46 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # Outbound SMTP for Keycloak emails (verification, password reset).
+  # Send-only relay, reachable only from syxplain-network: no published ports,
+  # so it is never exposed to the internet. The Keycloak realm points at
+  # host "mail", port 25 (see smtpServer in keycloak/realm-export.json).
+  # DKIM keys live in ./mail/config/opendkim/keys/ (generated on the server;
+  # see deploy/MAIL.md). PERMIT_DOCKER=connected-networks trusts clients on
+  # this network; SPOOF_PROTECTION=0 because senders (no-reply@...) are not
+  # local mailboxes in this send-only setup.
+  mail:
+    image: ghcr.io/docker-mailserver/docker-mailserver:latest
+    container_name: syxplain-mail
+    hostname: mail.syxplain.ai1science.net
+    restart: unless-stopped
+    environment:
+      - OVERRIDE_HOSTNAME=mail.syxplain.ai1science.net
+      - PERMIT_DOCKER=connected-networks
+      - SPOOF_PROTECTION=0
+      - SMTP_ONLY=1
+      - ENABLE_RSPAMD=0
+      - ENABLE_CLAMAV=0
+      - ENABLE_FAIL2BAN=0
+      - POSTMASTER_ADDRESS=postmaster@syxplain.ai1science.net
+    volumes:
+      - ./mail/config/:/tmp/docker-mailserver/
+      - mail_state:/var/mail-state/
+      - mail_logs:/var/log/mail/
+    networks:
+      - syxplain-network
+    healthcheck:
+      test: ["CMD", "setup", "healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 networks:
   syxplain-network:
     driver: bridge
@@ -246,3 +286,5 @@ volumes:
   app_outputs:
   app_logs:
   certbot_webroot:
+  mail_state:
+  mail_logs:

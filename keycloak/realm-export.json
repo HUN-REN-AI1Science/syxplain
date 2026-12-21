@@ -8,6 +8,16 @@
   "registrationEmailAsUsername": true,
   "editUsernameAllowed": false,
   "verifyEmail": true,
+  "smtpServer": {
+    "host": "mail",
+    "port": "25",
+    "from": "no-reply@syxplain.ai1science.net",
+    "fromDisplayName": "Syxplain AI",
+    "fromAddress": "no-reply@syxplain.ai1science.net",
+    "replyTo": "no-reply@syxplain.ai1science.net",
+    "replyToDisplayName": "Syxplain AI",
+    "priority": "0"
+  },
   "loginTheme": "syxplain",
   "emailTheme": "syxplain",
   "sslRequired": "external",
