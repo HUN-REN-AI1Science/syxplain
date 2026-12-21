@@ -254,6 +254,7 @@ services:
       - PERMIT_DOCKER=connected-networks
       - SPOOF_PROTECTION=0
       - SMTP_ONLY=1
+      - ENABLE_AMAVIS=0
       - ENABLE_RSPAMD=0
       - ENABLE_CLAMAV=0
       - ENABLE_FAIL2BAN=0
