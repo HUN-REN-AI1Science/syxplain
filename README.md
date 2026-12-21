@@ -5,13 +5,25 @@
 [![Python 3.10](https://img.shields.io/badge/python-3.10-blue.svg)](https://www.python.org/downloads/release/python-3100/)
 [![Node.js 24](https://img.shields.io/badge/node.js-24-339933.svg)](https://nodejs.org/)
 
-Interpretable equations from your data, checked against the evidence and related to
-known science.
+Equations from your data, selected using the scientific context.
 
-Syxplain is an AI-scientist agent for equation discovery. You give it a table of
-measurements, the quantity you want to explain, and a sentence about the problem. It
-searches for compact formulas with symbolic regression ([PySR](https://github.com/MilesCranmer/PySR))
-steered by an LLM agent, and then reports:
+Syxplain is an open-source web application that discovers equations relating the
+features of tabular data, using the scientific context of the underlying research.
+Measurements are central to modern research, but the relationships between the measured
+variables are rarely clean or easy to describe. Researchers usually propose and test
+equations by hand, which has known weaknesses: the form chosen in advance limits what
+can be found, the literature is read selectively, and it is easy to overfit. Syxplain
+addresses all three. It searches a wide range of equation forms, checks the candidates
+against the literature, and ranks them by cross-validated error, complexity and
+scientific coherence, while leaving the researcher as the final judge. To support
+scientific understanding, it explains each relationship, grounds it in the literature
+and visualises it.
+
+You give it a table of measurements, the quantity you want to explain, and a sentence
+about the problem. A large language model (LLM) agent configures and steers symbolic
+regression ([PySR](https://github.com/MilesCranmer/PySR)) and sparse identification of
+nonlinear dynamics (SINDy) searches without access to known equations, and numerical
+code fits every candidate and decides. It reports:
 
 - the recommended equation, chosen coherence first: equations that conflict with the
   scientific context of your data, or with what the literature states, are set aside, and
@@ -32,6 +44,10 @@ steered by an LLM agent, and then reports:
 It works on cross-sectional data (soil chemistry, process data) and on time series, where
 it adds earlier values of the target as features, chosen from the orders of an automatic
 ARIMA fit, and searches SINDy rate laws.
+
+A hosted instance runs at [syxplain.ai1science.net](https://syxplain.ai1science.net)
+where the platform supplies the model keys; the rest of this README sets the whole
+stack up on your own machine.
 
 ## How it works
 
@@ -172,9 +188,11 @@ examples/       API client example
 
 ## Citing
 
-If you use Syxplain in your research, please cite it using
+If you use Syxplain in your research, please cite the software using
 [CITATION.cff](CITATION.cff); GitHub's "Cite this repository" button gives BibTeX and
-APA. A paper describing the method is in preparation.
+APA. The method is described in a paper submitted to SoftwareX, available as a
+preprint: [arXiv:2612.31030](https://arxiv.org/abs/2612.31030). The use-case data are
+on Zenodo, [doi:10.5281/zenodo.24755394](https://doi.org/10.5281/zenodo.24755394).
 
 ## Contributing and security
 
