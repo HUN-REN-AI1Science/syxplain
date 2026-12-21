@@ -1,9 +1,9 @@
 /**
  * LandingPage
  * Public home page shown at / for signed-out visitors. Log in and Create an
- * account start the existing Keycloak flow. The copy is condensed from the
- * in-app documentation (HelpView); the visual language follows the design
- * tokens in styles/design-tokens.css.
+ * account start the existing Keycloak flow. The copy follows the arXiv
+ * abstract of the Syxplain paper (2612.31030); the visual language follows
+ * the design tokens in styles/design-tokens.css.
  */
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -41,34 +41,34 @@ const enableMicrosoftSso = import.meta.env.VITE_ENABLE_MICROSOFT_SSO === 'true';
 
 const FEATURES: { Icon: LucideIcon; title: string; text: string }[] = [
   {
-    Icon: FunctionSquare,
-    title: 'Equations you can read',
-    text: 'Instead of a black-box prediction, you get compact formulas with their variables, R2 scores and term breakdowns, each with a plain-language explanation of what every term does.',
+    Icon: Microscope,
+    title: 'The agent configures the search',
+    text: 'An LLM agent profiles your data and steers the PySR and SINDy searches, which only propose candidates. It launches targeted follow-up searches from the reasons each fit fell short. The agent has no access to known equations, so nothing pulls the search toward what is already published.',
   },
   {
-    Icon: Microscope,
-    title: 'An agent that works like a scientist',
-    text: 'It profiles the data, designs its own formulas, reads the diagnosed reasons each fit falls short, and launches targeted symbolic regression searches from what it learns.',
+    Icon: FunctionSquare,
+    title: 'Candidate equations you can read',
+    text: 'Every candidate is a compact expression over your own column names, with cross-validated and held-out R2 scores and a term-by-term explanation.',
   },
   {
     Icon: Scale,
-    title: 'AI proposes, code decides',
-    text: 'Selection runs on cross-validation, complexity guards and a one-standard-error rule. The explanation model writes the narrative, but it cannot override the computed checks.',
+    title: 'The checks are numerical code',
+    text: "Numerical code fits each candidate, excludes those that conflict with the scientific context or with the literature research, and ranks the rest by cross-validated error. The one-standard-error rule counts every candidate within one standard error of the best as equally good; the recommendation is the agent's highest-ranked choice among these, and otherwise the simplest.",
   },
   {
     Icon: BarChart3,
-    title: 'Evidence you can inspect',
-    text: 'Held-out and cross-validated R2, a noise ceiling from a random forest, SHAP effects with plots, and a coherence verdict assembled from independent lines of evidence.',
-  },
-  {
-    Icon: HistoryIcon,
-    title: 'Series aware',
-    text: 'Long time-ordered rows are detected on their own: lagged inputs chosen by an ARIMA fit, equations tested on predicting later values from earlier ones, and rate laws sought with SINDy.',
+    title: 'The coherence check',
+    text: 'A low error alone can favour an equation that fits for the wrong reason, so the recommendation weighs more than the score. Code checks whether the noise ceiling, the holdout, the SHAP effects, the literature laws and the agent conclusion agree, and reports the verdict.',
   },
   {
     Icon: BookOpen,
-    title: 'Literature never steers the search',
-    text: 'The agent explores blind to published laws. Classic named laws and the literature are fitted afterwards, and used only to classify each discovery as equivalent, similar, partial or different.',
+    title: 'Explanation grounded in the literature',
+    text: 'An LLM explains the recommended expression and its terms with reference to the literature research. Published laws collected for the run are fitted to the same data afterwards, and every candidate comes back classified as equivalent, similar, partial or different.',
+  },
+  {
+    Icon: HistoryIcon,
+    title: 'Time-ordered data',
+    text: 'Series runs get their own treatment: lagged inputs chosen by an ARIMA fit, equations tested on predicting later values from earlier ones, and rate laws sought with SINDy.',
   },
 ];
 
@@ -76,12 +76,12 @@ const PLATFORM_ITEMS: { Icon: LucideIcon; title: string; text: string }[] = [
   {
     Icon: Server,
     title: 'Computing cluster',
-    text: 'The platform runs the searches on a computing cluster while you focus on your data and results.',
+    text: 'Long searches run as jobs on the Slurm cluster and finish without an open laptop. The API reports their status.',
   },
   {
     Icon: Radio,
     title: 'Live progress',
-    text: 'Follow the agent while it works: its actions, the best equation so far and the state of each search. Leave and come back later.',
+    text: 'Runs continue on the server while you are away. Each finished run stays in your history with its full results.',
   },
   {
     Icon: Code2,
@@ -91,7 +91,7 @@ const PLATFORM_ITEMS: { Icon: LucideIcon; title: string; text: string }[] = [
   {
     Icon: MessagesSquare,
     title: 'Chat assistants (MCP)',
-    text: 'Assistants that speak the Model Context Protocol (MCP) connect at /mcp to start a run from a pasted table, follow its progress and report the results.',
+    text: 'Assistants that speak the Model Context Protocol (MCP) connect at /mcp to start a run from a pasted table, follow its progress and report back the recommendation with its evidence.',
   },
   {
     Icon: Download,
@@ -117,13 +117,13 @@ const WORKFLOW: { step: string; Icon: LucideIcon; title: string; text: string }[
     step: '3',
     Icon: Activity,
     title: 'Watch the search',
-    text: 'The progress page follows the agent live: what it is doing, the best equation so far, a live leaderboard and the state of its searches. Runs continue while you are away.',
+    text: "The progress page follows the run live: the agent's actions, the best equation so far and the state of each search.",
   },
   {
     step: '4',
     Icon: FileText,
     title: 'Read the evidence',
-    text: 'A recommended equation chosen by code, the other candidates with their scores, the coherence verdict and the relation to known laws. The PDF report is one click away.',
+    text: 'A recommended equation chosen by code, the other candidates with their scores, the coherence verdict and the relation to known laws. A PDF report of the same evidence downloads from the results page.',
   },
 ];
 
@@ -142,7 +142,7 @@ const PIPELINE: { title: string; text: string }[] = [
   },
   {
     title: 'Context and literature in the background',
-    text: 'A large language model (LLM) reads the realistic limits of the target from its description and unit, and a separate literature research collects published laws. Neither reaches the agent.',
+    text: 'An LLM reads the realistic limits of the target from its meaning and unit, and a separate literature research collects published laws. Neither reaches the agent.',
   },
   {
     title: 'Relation to known laws',
@@ -150,7 +150,7 @@ const PIPELINE: { title: string; text: string }[] = [
   },
   {
     title: 'Selection and scoring, by code',
-    text: 'Equations that conflict with the context are set aside. The rest are ranked by cross-validation, and the simplest model within one standard error of the best becomes the recommendation.',
+    text: "Equations that conflict with the context are set aside. The rest are ranked by 5-fold cross-validated error on the training rows. Everything within one standard error of the best counts as equally good; the agent's pick among these, or the simplest model, becomes the recommendation.",
   },
   {
     title: 'Coherence',
@@ -279,28 +279,31 @@ const Hero: React.FC = () => {
             className="animate-fade-in-up mt-5 text-4xl md:text-5xl font-bold tracking-tight text-primary font-heading leading-[1.1]"
             style={{ animationDelay: '80ms' }}
           >
-            AI proposes candidates,
+            Equations from your data,
             <br />
-            code decides what ships
+            selected using the scientific context
           </h1>
 
           <p
             className="animate-fade-in-up mt-5 text-lg text-secondary leading-relaxed"
             style={{ animationDelay: '160ms' }}
           >
-            Syxplain turns tabular data into compact, interpretable formulas you can reason about,
-            each with the evidence for and against it. The search combines symbolic regression with
-            an AI agent that studies your data, designs its own formulas and steers further
-            searches.
+            Syxplain is an open-source web application that finds candidate equations and selects
+            among them using the scientific context. A large language model (LLM) agent configures
+            and steers the PySR and sparse identification of nonlinear dynamics (SINDy) searches,
+            which only propose candidates. Numerical code fits each candidate, excludes those that
+            conflict with the context or with the literature research, and ranks the rest by
+            cross-validated error. The recommended equation is scored on a holdout, checked against
+            a noise ceiling and known laws, and explained with reference to the literature.
           </p>
 
           <p
             className="animate-fade-in-up mt-3 text-sm text-muted leading-relaxed"
             style={{ animationDelay: '220ms' }}
           >
-            Selection and scoring are deterministic code, not the AI. Analyses run on the
-            platform&apos;s computing cluster. Where server keys are not available, bring your own
-            LLM key.
+            The searches run locally or as jobs on the platform&apos;s Slurm computing cluster. Work
+            through the web interface or the REST API. Where server keys are not available, bring
+            your own LLM key.
           </p>
 
           <div
@@ -358,7 +361,7 @@ const Features: React.FC = () => (
       <SectionHead
         overline="Capabilities"
         title="What Syxplain does"
-        blurb="The AI proposes candidates, deterministic code checks and decides. Every score on the results page is computed, and published laws are used only after the agent has finished exploring."
+        blurb="The searches run on the data and only propose candidates. Fitting, the checks against the context and the literature research, the cross-validated ranking and the noise ceiling all run as numerical code, so a good score comes with good reasons."
       />
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {FEATURES.map((feature) => (
@@ -376,7 +379,7 @@ const Workflow: React.FC = () => (
         <SectionHead
           overline="Workflow"
           title="From upload to evidence in four steps"
-          blurb="A guided path from a spreadsheet to a recommended equation. The workflow is the same for every project, and you can leave a run while it searches and come back to it later."
+          blurb="The same four steps guide every project, from the first upload to the evidence page."
         />
       </Reveal>
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">
@@ -450,7 +453,7 @@ const Pipeline: React.FC = () => {
           <SectionHead
             overline="Inside the search"
             title="The search, stage by stage"
-            blurb="The order of the stages matters. Literature and known laws never steer the search: the agent does not see them while it explores, and they are used only at the end, to choose among the discovered equations and to show how the findings relate to what is already known."
+            blurb="The order of the stages matters. The agent explores without access to known equations. Literature research and published laws enter only after the search, in the checks and the explanation."
           />
         </Reveal>
 

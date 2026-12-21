@@ -2,7 +2,8 @@
  * DiscoveryPreview Component
  * Hero visual for the landing page: a mock discovery run that replays the
  * real product loop (agent feed, leaderboard, noise ceiling, recommendation,
- * coherence verdict, predicted-vs-measured curve). Pure CSS and state, no
+ * coherence verdict, predicted-vs-measured curve). Plays once through the
+ * scripted run and holds the final state. Pure CSS and state, no
  * dependencies. Static final state for prefers-reduced-motion, paused when
  * off screen.
  */
@@ -101,7 +102,6 @@ const DiscoveryPreview: React.FC = () => {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [inView, setInView] = useState(true);
   const [step, setStep] = useState(reduced ? FEED.length - 1 : 0);
-  const [cycle, setCycle] = useState(0);
   const [tick, setTick] = useState(0);
 
   const isFinal = step === FEED.length - 1;
@@ -116,30 +116,19 @@ const DiscoveryPreview: React.FC = () => {
     return () => io.disconnect();
   }, [reduced]);
 
-  // Step through the scripted run, then loop after a beat on the final state
+  // Step through the scripted run once and hold the final state
   useEffect(() => {
-    if (reduced || !inView || document.hidden) return;
-    const last = step === FEED.length - 1;
-    const timer = setTimeout(
-      () => {
-        if (!last) setStep(step + 1);
-        else {
-          setCycle((c) => c + 1);
-          setStep(0);
-          setTick(0);
-        }
-      },
-      last ? 4200 : 1900
-    );
+    if (reduced || !inView || document.hidden || isFinal) return;
+    const timer = setTimeout(() => setStep((s) => Math.min(s + 1, FEED.length - 1)), 1900);
     return () => clearTimeout(timer);
-  }, [step, inView, reduced, cycle]);
+  }, [step, inView, reduced, isFinal]);
 
-  // Elapsed clock in the panel header
+  // Elapsed clock in the panel header, stopped together with the run
   useEffect(() => {
-    if (reduced || !inView || document.hidden) return;
+    if (reduced || !inView || document.hidden || isFinal) return;
     const timer = setInterval(() => setTick((v) => v + 1), 1000);
     return () => clearInterval(timer);
-  }, [inView, reduced]);
+  }, [inView, reduced, isFinal]);
 
   const seconds = reduced ? 251 : tick % 600;
   const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(
@@ -163,12 +152,12 @@ const DiscoveryPreview: React.FC = () => {
           </div>
           <div className="flex items-center gap-2">
             <span className="relative flex w-2 h-2 flex-shrink-0">
-              {!reduced && (
+              {!reduced && !isFinal && (
                 <span className="landing-live-ping absolute inline-flex h-full w-full rounded-full bg-green-500" />
               )}
               <span className="relative inline-flex w-2 h-2 rounded-full bg-green-500" />
             </span>
-            <span className="text-xs font-medium text-secondary">live</span>
+            <span className="text-xs font-medium text-secondary">{isFinal ? 'done' : 'live'}</span>
             <span className="font-mono text-xs text-muted tabular-nums">{clock}</span>
           </div>
         </div>
@@ -185,7 +174,7 @@ const DiscoveryPreview: React.FC = () => {
                 const tone = FEED_TONES[row.tone];
                 return (
                   <li
-                    key={`${cycle}-${i}`}
+                    key={i}
                     className={`agent-feed-row-enter flex items-start gap-2 rounded-lg px-2 py-1.5 text-xs leading-relaxed ${tone.row}`}
                   >
                     <i className={`${row.icon} mt-0.5 flex-shrink-0 ${tone.icon}`} />
@@ -224,7 +213,7 @@ const DiscoveryPreview: React.FC = () => {
                 const shown = step >= c.appears;
                 return (
                   <li
-                    key={`${cycle}-lb-${i}`}
+                    key={`lb-${i}`}
                     className={`transition-all duration-slow ease-default ${
                       shown ? 'opacity-100' : 'opacity-0'
                     }`}
@@ -270,7 +259,7 @@ const DiscoveryPreview: React.FC = () => {
         >
           {isFinal && (
             <div
-              key={`${cycle}-verdict`}
+              key="verdict"
               className="landing-verdict-pop flex flex-wrap items-center justify-between gap-3"
             >
               <div className="flex flex-wrap items-center gap-2">
