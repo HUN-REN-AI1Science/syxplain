@@ -43,7 +43,7 @@ const FEATURES: { Icon: LucideIcon; title: string; text: string }[] = [
   {
     Icon: Microscope,
     title: 'The agent configures the search',
-    text: 'An LLM agent profiles your data and steers the PySR and SINDy searches, which only propose candidates. It launches targeted follow-up searches from the reasons each fit fell short. The agent has no access to known equations, so nothing pulls the search toward what is already published.',
+    text: 'A large language model (LLM) agent profiles your data and steers the PySR and sparse identification of nonlinear dynamics (SINDy) searches, which only propose candidates. It launches targeted follow-up searches from the reasons each fit fell short. The agent has no access to known equations, so nothing pulls the search toward what is already published.',
   },
   {
     Icon: FunctionSquare,
@@ -288,13 +288,17 @@ const Hero: React.FC = () => {
             className="animate-fade-in-up mt-5 text-lg text-secondary leading-relaxed"
             style={{ animationDelay: '160ms' }}
           >
-            Syxplain is an open-source web application that finds candidate equations and selects
-            among them using the scientific context. A large language model (LLM) agent configures
-            and steers the PySR and sparse identification of nonlinear dynamics (SINDy) searches,
-            which only propose candidates. Numerical code fits each candidate, excludes those that
-            conflict with the context or with the literature research, and ranks the rest by
-            cross-validated error. The recommended equation is scored on a holdout, checked against
-            a noise ceiling and known laws, and explained with reference to the literature.
+            Syxplain is an open-source web application that discovers equations relating the
+            features of tabular data, using the scientific context of the underlying research.
+            Measurements are central to modern research, but the relationships between the measured
+            variables are rarely clean or easy to describe. Researchers usually propose and test
+            equations by hand, which has known weaknesses: the form chosen in advance limits what
+            can be found, the literature is read selectively, and it is easy to overfit. Syxplain
+            addresses all three. It searches a wide range of equation forms, checks the candidates
+            against the literature, and ranks them by cross-validated error, complexity and
+            scientific coherence, while leaving the researcher as the final judge. To support
+            scientific understanding, it explains each relationship, grounds it in the literature
+            and visualises it.
           </p>
 
           <p
