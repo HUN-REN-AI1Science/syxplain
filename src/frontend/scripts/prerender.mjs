@@ -34,7 +34,7 @@ for (const key of ['window', 'document', 'navigator', 'location', 'localStorage'
   Object.defineProperty(globalThis, key, { value, configurable: true, writable: true });
 }
 
-const { renderLanding } = await import(pathToFileURL(resolve(serverBundle, 'prerender.js')).href);
+const { renderLanding, renderFaqJsonLd } = await import(pathToFileURL(resolve(serverBundle, 'prerender.js')).href);
 const markup = renderLanding();
 
 // Point image sources at the hashed asset names the client build produced.
@@ -53,9 +53,13 @@ if (!indexHtml.includes(rootDiv)) {
   console.error('prerender: empty #root div not found in dist/index.html, aborting.');
   process.exit(1);
 }
+const faqScript = `<script type="application/ld+json">${renderFaqJsonLd()}</script>`;
+// Replacer functions, so that `$` in the content is not read as a replacement pattern
 writeFileSync(
   indexHtmlPath,
-  indexHtml.replace(rootDiv, `<div id="root">${fixed}</div>`),
+  indexHtml
+    .replace('</head>', () => `${faqScript}\n  </head>`)
+    .replace(rootDiv, () => `<div id="root">${fixed}</div>`),
   'utf8',
 );
 

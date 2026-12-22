@@ -9,10 +9,19 @@ Operator: HUN-REN AI1Science, Óbuda University.
 
 ## Key resources
 
-- [Web app](https://syxplain.ai1science.net/): free sign-up, upload a CSV, get a recommended equation with evidence.
-- [Paper (arXiv 2612.31030)](https://arxiv.org/abs/2612.31030): Süli, Szabó, Eigner et al., "Syxplain: A language-model agent system for interpretable equation discovery with symbolic regression".
+- [Web app](https://syxplain.ai1science.net/): upload a CSV or Excel file and get a recommended equation with evidence. Accounts are free; see "Access and cost" below.
+- [Paper (arXiv 2612.31030)](https://arxiv.org/abs/2612.31030): Süli, P. P., Szabó, G., Eigner, G., Fodor, N. and Hollós, R. (2026). "Syxplain: A language-model agent system for interpretable equation discovery with symbolic regression".
 - [Source code (GitHub)](https://github.com/HUN-REN-AI1Science/syxplain): MIT-licensed, open source.
 - [Use-case data (Zenodo)](https://doi.org/10.5281/zenodo.24755393): datasets and result records of the three published use cases.
+- [API](https://github.com/HUN-REN-AI1Science/syxplain/blob/main/docs/api.md): start runs from scripts and notebooks with an API key; results in JSON.
+- [MCP server](https://github.com/HUN-REN-AI1Science/syxplain/blob/main/docs/mcp.md): chat assistants start and follow runs at https://syxplain.ai1science.net/mcp.
+- [Self-hosting](https://github.com/HUN-REN-AI1Science/syxplain#quick-start): Docker Compose; no computing cluster needed to start.
+
+## Access and cost
+
+- The software is MIT-licensed. Creating an account on the hosted instance costs nothing.
+- A language-model API key is needed. Accounts without access to the platform keys use their own Google Gemini key or a key for an OpenAI-compatible service, billed by that provider. The literature web search needs an OpenAI key.
+- Input: CSV or Excel files up to 50 MB with a header row; only numeric columns are used.
 
 ## What it does
 

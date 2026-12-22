@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" href="/src/assets/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Syxplain - Automated Symbolic Regression</title>
+    <title>Syxplain - Equation Discovery with Symbolic Regression</title>
     <meta
       name="description"
       content="Syxplain finds compact, interpretable formulas from your data and reports the evidence for and against each one. Symbolic regression steered by an AI agent."
@@ -16,7 +16,7 @@
     <meta property="og:site_name" content="Syxplain" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:url" content="https://syxplain.ai1science.net/" />
-    <meta property="og:title" content="Syxplain - Automated Symbolic Regression" />
+    <meta property="og:title" content="Syxplain - Equation Discovery with Symbolic Regression" />
     <meta
       property="og:description"
       content="AI proposes candidates, code decides what ships. Syxplain turns tabular data into compact, interpretable formulas with the evidence for and against each one."
@@ -31,7 +31,7 @@
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Syxplain - Automated Symbolic Regression" />
+    <meta name="twitter:title" content="Syxplain - Equation Discovery with Symbolic Regression" />
     <meta
       name="twitter:description"
       content="AI proposes candidates, code decides what ships. Syxplain turns tabular data into compact, interpretable formulas with the evidence for and against each one."
@@ -67,6 +67,8 @@
             "name": "Syxplain",
             "url": "https://syxplain.ai1science.net/",
             "applicationCategory": "ResearchApplication",
+            "license": "https://opensource.org/license/mit",
+            "citation": { "@id": "https://arxiv.org/abs/2612.31030" },
             "operatingSystem": "Web",
             "description": "Syxplain is an open-source web application for equation discovery: an LLM agent steers symbolic regression (PySR) and SINDy searches, then selects candidate formulas using the scientific context and the evidence from the data.",
             "isPartOf": { "@id": "https://syxplain.ai1science.net/#website" },
@@ -78,8 +80,23 @@
             "offers": {
               "@type": "Offer",
               "price": "0",
-              "priceCurrency": "EUR"
+              "priceCurrency": "EUR",
+              "description": "Free account. Users without access to the platform keys bring their own language-model API key."
             }
+          },
+          {
+            "@type": "ScholarlyArticle",
+            "@id": "https://arxiv.org/abs/2612.31030",
+            "url": "https://arxiv.org/abs/2612.31030",
+            "headline": "Syxplain: A language-model agent system for interpretable equation discovery with symbolic regression",
+            "datePublished": "2026-12-18",
+            "author": [
+              { "@type": "Person", "name": "Patrik P. Süli" },
+              { "@type": "Person", "name": "Gergő Szabó" },
+              { "@type": "Person", "name": "György Eigner" },
+              { "@type": "Person", "name": "Nándor Fodor" },
+              { "@type": "Person", "name": "Roland Hollós" }
+            ]
           }
         ]
       }

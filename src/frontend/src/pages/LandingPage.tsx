@@ -32,6 +32,7 @@ import { useTheme } from '@contexts/ThemeContext';
 import AppFooter from '@components/AppFooter';
 import Reveal from '@components/landing/Reveal';
 import DiscoveryPreview from '@components/landing/DiscoveryPreview';
+import { FAQ } from '@components/landing/faq';
 
 const enableMicrosoftSso = import.meta.env.VITE_ENABLE_MICROSOFT_SSO === 'true';
 
@@ -202,6 +203,7 @@ const NAV_LINKS = [
   { label: 'Features', href: '#features' },
   { label: 'How it works', href: '#how-it-works' },
   { label: 'The search', href: '#pipeline' },
+  { label: 'FAQ', href: '#faq' },
   { label: 'API docs', href: '/docs', external: true },
 ];
 
@@ -488,57 +490,86 @@ const Pipeline: React.FC = () => {
           </Reveal>
         )}
 
-        {open && (
-          <>
-            <ol
-              id="pipeline-list"
-              ref={listRef}
-              className="relative max-w-3xl mx-auto lg:mx-0 space-y-0"
+        <div hidden={!open}>
+          <ol
+            id="pipeline-list"
+            ref={listRef}
+            className="relative max-w-3xl mx-auto lg:mx-0 space-y-0"
+          >
+            {/* Vertical connector, drawn once the stage list scrolls into view */}
+            <span
+              aria-hidden="true"
+              className={`landing-connector absolute left-5 top-6 bottom-6 w-px origin-top transition-transform duration-slower ease-spring ${
+                visible ? 'scale-y-100' : 'scale-y-0'
+              }`}
+            />
+            {PIPELINE.map((stage, i) => (
+              <li key={stage.title} className="relative flex gap-5 pb-8 last:pb-0">
+                <div
+                  className={`landing-node-pop relative z-10 w-10 h-10 flex-shrink-0 rounded-full bg-surface border border-[var(--color-border)] flex items-center justify-center font-mono text-sm font-semibold ${
+                    visible ? '' : 'opacity-0'
+                  } ${i === PIPELINE.length - 1 ? 'landing-node-accent' : 'text-secondary'}`}
+                  style={{ animationDelay: `${200 + i * 120}ms` }}
+                >
+                  {i + 1}
+                </div>
+                <div
+                  className={`pt-1.5 transition-all duration-slow ease-spring ${visible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-3'}`}
+                  style={{ transitionDelay: `${260 + i * 120}ms` }}
+                >
+                  <h3 className="text-base font-semibold text-primary mb-1">{stage.title}</h3>
+                  <p className="text-sm text-secondary leading-relaxed">{stage.text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="max-w-3xl mx-auto lg:mx-0 mt-2">
+            <button
+              onClick={() => setOpen(false)}
+              aria-expanded
+              aria-controls="pipeline-list"
+              className="landing-link inline-flex items-center gap-1.5 text-sm font-medium transition-colors"
             >
-              {/* Vertical connector, drawn once the stage list scrolls into view */}
-              <span
-                aria-hidden="true"
-                className={`landing-connector absolute left-5 top-6 bottom-6 w-px origin-top transition-transform duration-slower ease-spring ${
-                  visible ? 'scale-y-100' : 'scale-y-0'
-                }`}
-              />
-              {PIPELINE.map((stage, i) => (
-                <li key={stage.title} className="relative flex gap-5 pb-8 last:pb-0">
-                  <div
-                    className={`landing-node-pop relative z-10 w-10 h-10 flex-shrink-0 rounded-full bg-surface border border-[var(--color-border)] flex items-center justify-center font-mono text-sm font-semibold ${
-                      visible ? '' : 'opacity-0'
-                    } ${i === PIPELINE.length - 1 ? 'landing-node-accent' : 'text-secondary'}`}
-                    style={{ animationDelay: `${200 + i * 120}ms` }}
-                  >
-                    {i + 1}
-                  </div>
-                  <div
-                    className={`pt-1.5 transition-all duration-slow ease-spring ${visible ? 'opacity-100 translate-x-0' : 'opacity-0 translate-x-3'}`}
-                    style={{ transitionDelay: `${260 + i * 120}ms` }}
-                  >
-                    <h3 className="text-base font-semibold text-primary mb-1">{stage.title}</h3>
-                    <p className="text-sm text-secondary leading-relaxed">{stage.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <div className="max-w-3xl mx-auto lg:mx-0 mt-2">
-              <button
-                onClick={() => setOpen(false)}
-                aria-expanded
-                aria-controls="pipeline-list"
-                className="landing-link inline-flex items-center gap-1.5 text-sm font-medium transition-colors"
-              >
-                Hide the stages
-                <i className="pi pi-chevron-up text-xs" />
-              </button>
-            </div>
-          </>
-        )}
+              Hide the stages
+              <i className="pi pi-chevron-up text-xs" />
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   );
 };
+
+const Faq: React.FC = () => (
+  <section id="faq" className="scroll-mt-24 py-16 md:py-20">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <SectionHead overline="FAQ" title="Frequently asked questions" />
+      <div className="max-w-3xl space-y-8">
+        {FAQ.map((item) => (
+          <div key={item.question}>
+            <h3 className="text-base font-semibold text-primary mb-1">{item.question}</h3>
+            <p className="text-sm text-secondary leading-relaxed">
+              {item.answer}
+              {item.link && (
+                <>
+                  {' '}
+                  <a
+                    href={item.link.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="landing-link font-medium"
+                  >
+                    {item.link.label}
+                  </a>
+                </>
+              )}
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+);
 
 // ============================================================================
 // Page
@@ -560,6 +591,7 @@ const LandingPage: React.FC = () => {
         <Features />
         <Workflow />
         <Pipeline />
+        <Faq />
       </main>
       <AppFooter />
     </div>
