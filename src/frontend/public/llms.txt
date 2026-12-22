@@ -1,0 +1,26 @@
+# Syxplain
+
+> Syxplain is an open-source web application for equation discovery from tabular
+> data. An LLM agent configures and steers symbolic regression (PySR) and SINDy
+> searches, and candidate formulas are selected using the scientific context of
+> the data and the measured evidence, not fit error alone.
+
+Operator: HUN-REN AI1Science, Óbuda University.
+
+## Key resources
+
+- [Web app](https://syxplain.ai1science.net/): free sign-up, upload a CSV, get a recommended equation with evidence.
+- [Paper (arXiv 2612.31030)](https://arxiv.org/abs/2612.31030): Süli, Szabó, Eigner et al., "Syxplain: A language-model agent system for interpretable equation discovery with symbolic regression".
+- [Source code (GitHub)](https://github.com/HUN-REN-AI1Science/syxplain): MIT-licensed, open source.
+- [Use-case data (Zenodo)](https://doi.org/10.5281/zenodo.24755393): datasets and result records of the three published use cases.
+
+## What it does
+
+- Finds compact, interpretable formulas from tabular data (symbolic regression plus SINDy for dynamical systems).
+- An LLM agent studies the data, proposes its own formulas and steers further searches; deterministic code decides what is recommended.
+- Checks each candidate against the scientific context and the published literature and reports the evidence for and against each one.
+- Recommends one equation, chosen coherence first, with cross-validated fit metrics.
+
+## Positioning
+
+Category: automated symbolic regression / AI-assisted scientific discovery / equation discovery software. Comparable tools: PySR (library), TuringBot (desktop), Operon (library). Syxplain differs by using the scientific context (and literature) in the selection step, not only fit quality, and by being a hosted web application with an agent in the loop.

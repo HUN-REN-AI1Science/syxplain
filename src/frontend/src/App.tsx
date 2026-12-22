@@ -1,16 +1,20 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider as OidcProvider } from 'react-oidc-context';
 import { WebStorageStateStore } from 'oidc-client-ts';
-import UploadView from '@pages/UploadView';
-import ProblemView from '@pages/ProblemView';
-import ResultsView from '@pages/results/ResultsView';
-import HistoryView from '@pages/HistoryView';
-import ProfileView from '@pages/ProfileView';
-import HelpView from '@pages/HelpView';
 import LandingPage from '@pages/LandingPage';
-import AdminLayout from '@pages/admin/AdminLayout';
-import PublicResultsView from '@pages/results/PublicResultsView';
+
+// The signed-out landing page must stay in the entry chunk (it is what
+// crawlers and first visitors see); the app views are loaded on demand so
+// the landing does not preload the charts, PDF and report machinery.
+const UploadView = lazy(() => import('@pages/UploadView'));
+const ProblemView = lazy(() => import('@pages/ProblemView'));
+const ResultsView = lazy(() => import('@pages/results/ResultsView'));
+const HistoryView = lazy(() => import('@pages/HistoryView'));
+const ProfileView = lazy(() => import('@pages/ProfileView'));
+const HelpView = lazy(() => import('@pages/HelpView'));
+const AdminLayout = lazy(() => import('@pages/admin/AdminLayout'));
+const PublicResultsView = lazy(() => import('@pages/results/PublicResultsView'));
 import { AuthProvider, useAuth } from '@contexts/AuthContext';
 import { ThemeProvider } from '@contexts/ThemeContext';
 import { NavigationContext, type AppView } from '@contexts/NavigationContext';
@@ -185,60 +189,62 @@ function MainApp() {
         />
 
         <main id="main-content" className="flex-grow py-10 px-4 sm:px-6 lg:px-8">
-          <div className="max-w-5xl mx-auto">
-            {view === 'help' ? (
-              <Card className="shadow-card border-round-2xl overflow-hidden border-none">
-                <HelpView onBack={() => setView('workflow')} anchor={helpAnchor} />
-              </Card>
-            ) : view === 'admin' ? (
-              <Card className="shadow-card border-round-2xl overflow-hidden border-none">
-                <AdminLayout onBack={() => setView('workflow')} />
-              </Card>
-            ) : view === 'history' ? (
-              <Card className="shadow-card border-round-2xl overflow-hidden border-none">
-                <HistoryView onSelectRun={handleSelectRun} />
-              </Card>
-            ) : view === 'profile' ? (
-              <Card className="shadow-card border-round-2xl overflow-hidden border-none">
-                <ProfileView onBack={() => setView('workflow')} onSelectRun={handleSelectRun} />
-              </Card>
-            ) : (
-              <Card className="shadow-card border-round-2xl overflow-hidden border-none">
-                <div className="flex flex-col">
-                  <WorkflowSteps activeIndex={activeIndex} items={WORKFLOW_STEPS} />
+          <Suspense fallback={<div className="min-h-[400px]" />}>
+            <div className="max-w-5xl mx-auto">
+              {view === 'help' ? (
+                <Card className="shadow-card border-round-2xl overflow-hidden border-none">
+                  <HelpView onBack={() => setView('workflow')} anchor={helpAnchor} />
+                </Card>
+              ) : view === 'admin' ? (
+                <Card className="shadow-card border-round-2xl overflow-hidden border-none">
+                  <AdminLayout onBack={() => setView('workflow')} />
+                </Card>
+              ) : view === 'history' ? (
+                <Card className="shadow-card border-round-2xl overflow-hidden border-none">
+                  <HistoryView onSelectRun={handleSelectRun} />
+                </Card>
+              ) : view === 'profile' ? (
+                <Card className="shadow-card border-round-2xl overflow-hidden border-none">
+                  <ProfileView onBack={() => setView('workflow')} onSelectRun={handleSelectRun} />
+                </Card>
+              ) : (
+                <Card className="shadow-card border-round-2xl overflow-hidden border-none">
+                  <div className="flex flex-col">
+                    <WorkflowSteps activeIndex={activeIndex} items={WORKFLOW_STEPS} />
 
-                  <div className="mt-6 min-h-[400px] relative overflow-hidden">
-                    <SwitchTransition mode="out-in">
-                      <CSSTransition
-                        key={activeIndex}
-                        nodeRef={nodeRef}
-                        timeout={300}
-                        classNames="fade"
-                        unmountOnExit
-                      >
-                        <div ref={nodeRef} className="w-full">
-                          {activeIndex === 0 && (
-                            <UploadView onUploadComplete={handleUploadComplete} />
-                          )}
-                          {activeIndex === 1 && (
-                            <ProblemView
-                              columns={columns}
-                              excludedColumns={excludedColumns}
-                              nanCounts={nanCounts}
-                              onSubmit={handleStartAnalysis}
-                            />
-                          )}
-                          {activeIndex === 2 && (
-                            <ResultsView runId={runId} fromHistory={fromHistory} />
-                          )}
-                        </div>
-                      </CSSTransition>
-                    </SwitchTransition>
+                    <div className="mt-6 min-h-[400px] relative overflow-hidden">
+                      <SwitchTransition mode="out-in">
+                        <CSSTransition
+                          key={activeIndex}
+                          nodeRef={nodeRef}
+                          timeout={300}
+                          classNames="fade"
+                          unmountOnExit
+                        >
+                          <div ref={nodeRef} className="w-full">
+                            {activeIndex === 0 && (
+                              <UploadView onUploadComplete={handleUploadComplete} />
+                            )}
+                            {activeIndex === 1 && (
+                              <ProblemView
+                                columns={columns}
+                                excludedColumns={excludedColumns}
+                                nanCounts={nanCounts}
+                                onSubmit={handleStartAnalysis}
+                              />
+                            )}
+                            {activeIndex === 2 && (
+                              <ResultsView runId={runId} fromHistory={fromHistory} />
+                            )}
+                          </div>
+                        </CSSTransition>
+                      </SwitchTransition>
+                    </div>
                   </div>
-                </div>
-              </Card>
-            )}
-          </div>
+                </Card>
+              )}
+            </div>
+          </Suspense>
         </main>
 
         <AppFooter />
@@ -252,7 +258,14 @@ function App() {
     <BrowserRouter>
       <ThemeProvider>
         <Routes>
-          <Route path="/share/:token" element={<PublicResultsView />} />
+          <Route
+            path="/share/:token"
+            element={
+              <Suspense fallback={null}>
+                <PublicResultsView />
+              </Suspense>
+            }
+          />
           <Route
             path="*"
             element={

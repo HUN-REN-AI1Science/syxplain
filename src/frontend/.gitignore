@@ -119,3 +119,4 @@ dist
 
 # macOS
 .DS_Store
+dist-prerender

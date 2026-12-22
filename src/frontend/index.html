@@ -4,17 +4,86 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/x-icon" href="/src/assets/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Syxplain - Automated Symbolic Regression</title>
     <meta
       name="description"
-      content="Syxplain turns tabular data into compact, interpretable formulas with the evidence for and against each one. Symbolic regression plus an AI agent that studies your data, proposes its own formulas and steers further searches."
+      content="Syxplain finds compact, interpretable formulas from your data and reports the evidence for and against each one. Symbolic regression steered by an AI agent."
     />
+    <link rel="canonical" href="https://syxplain.ai1science.net/" />
+
+    <!-- Open Graph -->
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Syxplain" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:url" content="https://syxplain.ai1science.net/" />
     <meta property="og:title" content="Syxplain - Automated Symbolic Regression" />
     <meta
       property="og:description"
       content="AI proposes candidates, code decides what ships. Syxplain turns tabular data into compact, interpretable formulas with the evidence for and against each one."
     />
-    <title>Syxplain - Automated Symbolic Regression</title>
+    <meta property="og:image" content="https://syxplain.ai1science.net/og-cover.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Syxplain: equations from your data, selected using the scientific context"
+    />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Syxplain - Automated Symbolic Regression" />
+    <meta
+      name="twitter:description"
+      content="AI proposes candidates, code decides what ships. Syxplain turns tabular data into compact, interpretable formulas with the evidence for and against each one."
+    />
+    <meta name="twitter:image" content="https://syxplain.ai1science.net/og-cover.png" />
+
+    <!-- Structured data (static, visible to crawlers that do not run JS) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://syxplain.ai1science.net/#website",
+            "url": "https://syxplain.ai1science.net/",
+            "name": "Syxplain",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://syxplain.ai1science.net/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://syxplain.ai1science.net/#organization",
+            "name": "HUN-REN AI1Science",
+            "url": "https://www.ai1science.com/",
+            "sameAs": [
+              "https://github.com/HUN-REN-AI1Science/syxplain",
+              "https://arxiv.org/abs/2612.31030",
+              "https://doi.org/10.5281/zenodo.24755393"
+            ]
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "Syxplain",
+            "url": "https://syxplain.ai1science.net/",
+            "applicationCategory": "ResearchApplication",
+            "operatingSystem": "Web",
+            "description": "Syxplain is an open-source web application for equation discovery: an LLM agent steers symbolic regression (PySR) and SINDy searches, then selects candidate formulas using the scientific context and the evidence from the data.",
+            "isPartOf": { "@id": "https://syxplain.ai1science.net/#website" },
+            "creator": { "@id": "https://syxplain.ai1science.net/#organization" },
+            "sameAs": [
+              "https://github.com/HUN-REN-AI1Science/syxplain",
+              "https://arxiv.org/abs/2612.31030"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "EUR"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -33,7 +33,9 @@ interface AuthContextType {
   refreshPermissions: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType | undefined>(undefined);
+// Exported for the build-time prerender of the signed-out landing page
+// (src/prerender.tsx), which supplies a signed-out value directly.
+export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const oidc = useOidcAuth();

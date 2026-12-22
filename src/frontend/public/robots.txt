@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /keycloak/
+Disallow: /api/
+Disallow: /share/
+Disallow: /openapi.json
+Disallow: /redoc
+
+Sitemap: https://syxplain.ai1science.net/sitemap.xml

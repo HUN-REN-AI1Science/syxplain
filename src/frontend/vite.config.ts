@@ -1,10 +1,26 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import path from 'path'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import path from 'path';
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
+  ssr: {
+    // The build-time prerender runs its server bundle in plain Node, which
+    // cannot resolve extensionless CJS-style directory imports from these
+    // packages (e.g. primereact/api), so bundle them into that build.
+    // The React family and everything else stay external (Node runtime).
+    noExternal: [
+      'primereact',
+      'primeicons',
+      'lucide-react',
+      'react-oidc-context',
+      'oidc-client-ts',
+      'axios',
+      'dompurify',
+      'react-transition-group',
+    ],
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -39,47 +55,14 @@ export default defineConfig({
         target: process.env.VITE_API_URL || 'http://localhost:8000',
         changeOrigin: true,
       },
-    }
+    },
   },
   build: {
-    // Increase limit since PrimeReact is unavoidably large
+    // Increase limit since PrimeReact is unavoidably large. Manual vendor
+    // chunking was removed: it made the landing entry chunk statically
+    // preload the charts/PDF chunks (shared CJS helpers) even though only
+    // lazy-loaded app views use them. Natural code splitting with the lazy
+    // views in App.tsx keeps the signed-out landing entry minimal.
     chunkSizeWarningLimit: 700,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          // Split large vendor libraries into separate chunks
-          if (id.includes('node_modules')) {
-            // MathJax - separate chunk (loaded only on results page)
-            if (id.includes('mathjax') || id.includes('better-react-mathjax')) {
-              return 'vendor-mathjax';
-            }
-            // jsPDF and html2canvas for PDF export
-            if (id.includes('jspdf') || id.includes('html2canvas')) {
-              return 'vendor-pdf';
-            }
-            // Chart.js
-            if (id.includes('chart.js') || id.includes('react-chartjs-2')) {
-              return 'vendor-charts';
-            }
-            // OIDC
-            if (id.includes('oidc-client-ts') || id.includes('react-oidc-context')) {
-              return 'vendor-oidc';
-            }
-            // PrimeReact - split into its own chunk
-            if (id.includes('primereact') || id.includes('primeicons')) {
-              return 'vendor-primereact';
-            }
-            // React core
-            if (id.includes('react-dom') || id.includes('react-router')) {
-              return 'vendor-react';
-            }
-            // DOMPurify
-            if (id.includes('dompurify')) {
-              return 'vendor-purify';
-            }
-          }
-        }
-      }
-    }
-  }
-})
+  },
+});

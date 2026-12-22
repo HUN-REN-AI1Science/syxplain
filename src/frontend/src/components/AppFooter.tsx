@@ -24,6 +24,24 @@ export const AppFooter: React.FC = () => {
           <div className="text-muted text-sm">
             &copy; {new Date().getFullYear()} Syxplain AI. All rights reserved.
           </div>
+          <div className="flex items-center gap-4 text-sm">
+            <a
+              href="https://arxiv.org/abs/2612.31030"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted hover:opacity-80 transition-opacity"
+            >
+              Paper (arXiv)
+            </a>
+            <a
+              href="https://github.com/HUN-REN-AI1Science/syxplain"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted hover:opacity-80 transition-opacity"
+            >
+              GitHub
+            </a>
+          </div>
           <div className="flex items-center gap-6">
             <a
               href="https://ai.uni-obuda.hu"
